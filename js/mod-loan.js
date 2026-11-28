@@ -2983,3 +2983,509 @@ async function exportCDTExcel() {
   showNotif('✅ Đã xuất báo cáo '+hsList.length+' hồ sơ theo mẫu BIM!');
 }
 
+
+// ==================================================
+// MODULE HỒ SƠ VAY — LOAN MANAGEMENT
+// ==================================================
+
+var _loanApps   = [];   // cache loan_applications
+var _loanCurrentId = null; // ID đang mở modal
+
+// ── Helper: format tiền ──────────────────────────
+function fmtMoney(n) {
+  if (!n && n !== 0) return '—';
+  var v = Number(n);
+  if (v >= 1e9) return (v/1e9).toFixed(2).replace(/\.?0+$/,'') + ' tỷ';
+  if (v >= 1e6) return (v/1e6).toFixed(0) + ' triệu';
+  return v.toLocaleString('vi-VN') + ' đ';
+}
+
+// ── Loan status labels / colors ──────────────────
+var LOAN_STATUS_LBL = {
+  tiep_nhan:      'Tiếp nhận',
+  tham_dinh:      'Thẩm định',
+  trinh_duyet:    'Trình duyệt',
+  ky_hop_dong:    'Ký hợp đồng',
+  hoan_thien_tsdb:'Hoàn thiện TSĐB',
+  giai_ngan:      'Giải ngân',
+  hoan_thanh:     'Hoàn thành',
+  tu_choi:        'Từ chối',
+  tam_dung:       'Tạm dừng'
+};
+
+var LOAN_TYPE_LBL = {
+  bds_du_an: 'BĐS dự án',
+  tieu_dung:  'Tiêu dùng'
+};
+
+function loanStatusBadge(st) {
+  var lbl = LOAN_STATUS_LBL[st] || st;
+  return '<span class="ls-badge ls-' + (st||'') + '">' + esc(lbl) + '</span>';
+}
+
+// ── Page switcher ────────────────────────────────
+function loanShowPage(p) {
+  document.querySelectorAll('#mod-loan .proj-page').forEach(function(x){ x.classList.remove('active'); });
+  document.querySelectorAll('#loan-sidebar .proj-nav-it').forEach(function(x){ x.classList.remove('active'); });
+  var page = document.getElementById('loan-page-' + p);
+  if (page) page.classList.add('active');
+  var ni = document.getElementById('loan-pni-' + p);
+  if (ni) ni.classList.add('active');
+
+  // Show "Tạo hồ sơ" button/nav only for cb/ql
+  var canAdd = window.currentUser && (window.currentUser.role === 'cb' || window.currentUser.role === 'ql');
+  var addNav = document.getElementById('loan-pni-add');
+  var addSec = document.getElementById('loan-pns-add');
+  var addBtn = document.getElementById('loan-btn-new');
+  if (addNav) addNav.style.display = canAdd ? '' : 'none';
+  if (addSec) addSec.style.display = canAdd ? '' : 'none';
+  if (addBtn) addBtn.style.display = canAdd ? '' : 'none';
+
+  // Also show filter CB dropdown for ql/admin/viewer
+  var cbFilter = document.getElementById('loan-f-cb');
+  if (cbFilter) {
+    var showCB = window.currentUser && (window.currentUser.role === 'ql' || window.currentUser.role === 'admin' || window.currentUser.role === 'viewer');
+    cbFilter.style.display = showCB ? '' : 'none';
+    if (showCB) _loanFillCBFilter();
+  }
+
+  if (p === 'dash') renderLoanDash();
+  if (p === 'list') renderLoanTable();
+}
+
+function _loanFillCBFilter() {
+  var sel = document.getElementById('loan-f-cb');
+  if (!sel) return;
+  var html = '<option value="">Tất cả CB</option>';
+  (window.users || []).filter(function(u){ return u.active && (u.role === 'cb' || u.role === 'ql'); }).forEach(function(u){
+    html += '<option value="' + esc(u.id) + '">' + esc(u.name) + '</option>';
+  });
+  sel.innerHTML = html;
+}
+
+// ── Load data from Supabase ──────────────────────
+async function loadLoanApps() {
+  if (!window.supabase) return [];
+  try {
+    var { data, error } = await window.supabase
+      .from('loan_applications')
+      .select('*, loan_customers(*)')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    _loanApps = data || [];
+    // Update badge
+    var badge = document.getElementById('loan-badge-count');
+    if (badge) badge.textContent = _loanApps.length;
+    return _loanApps;
+  } catch(e) {
+    console.warn('loadLoanApps error', e);
+    return [];
+  }
+}
+
+// ── DASHBOARD ───────────────────────────────────
+async function renderLoanDash() {
+  var sub = document.getElementById('loan-dash-subtitle');
+  if (sub) sub.textContent = 'Đang tải...';
+
+  await loadLoanApps();
+  var list = _loanApps;
+
+  // Stat counts
+  var total = list.length;
+  var active = list.filter(function(a){ return ['tiep_nhan','tham_dinh','trinh_duyet','ky_hop_dong','hoan_thien_tsdb'].indexOf(a.status) >= 0; }).length;
+  var trinh  = list.filter(function(a){ return a.status === 'trinh_duyet'; }).length;
+  var gn     = list.filter(function(a){ return a.status === 'giai_ngan' || a.status === 'hoan_thanh'; }).length;
+  var tc     = list.filter(function(a){ return a.status === 'tu_choi'; }).length;
+
+  var el = function(id){ return document.getElementById(id); };
+  if (el('loan-s-total'))  el('loan-s-total').textContent  = total;
+  if (el('loan-s-active')) el('loan-s-active').textContent = active;
+  if (el('loan-s-trinh'))  el('loan-s-trinh').textContent  = trinh;
+  if (el('loan-s-gn'))     el('loan-s-gn').textContent     = gn;
+  if (el('loan-s-tc'))     el('loan-s-tc').textContent     = tc;
+
+  if (sub) sub.textContent = 'Cập nhật: ' + new Date().toLocaleTimeString('vi-VN');
+
+  // Status breakdown
+  var statusEl = el('loan-status-breakdown');
+  if (statusEl) {
+    var counts = {};
+    list.forEach(function(a){ counts[a.status] = (counts[a.status]||0)+1; });
+    var bHtml = '';
+    Object.keys(LOAN_STATUS_LBL).forEach(function(st){
+      var n = counts[st] || 0;
+      if (!n) return;
+      var pct = total ? Math.round(n/total*100) : 0;
+      bHtml += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">';
+      bHtml += loanStatusBadge(st);
+      bHtml += '<div class="prog-wrap" style="flex:1"><div class="prog-bar" style="width:'+pct+'%"></div></div>';
+      bHtml += '<span style="font-size:12px;font-weight:600;color:var(--blue);min-width:28px;text-align:right">'+n+'</span>';
+      bHtml += '</div>';
+    });
+    statusEl.innerHTML = bHtml || '<div style="color:var(--txt3);font-size:13px">Chưa có dữ liệu</div>';
+  }
+
+  // Recent list (top 6)
+  var recentEl = el('loan-recent-list');
+  if (recentEl) {
+    var rHtml = '';
+    list.slice(0, 6).forEach(function(a){
+      var kh = (a.loan_customers && a.loan_customers[0]) || {};
+      rHtml += '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bdr)">';
+      rHtml += '<div>';
+      rHtml += '<div style="font-size:13px;font-weight:600">' + esc(a.ma_hs) + '</div>';
+      rHtml += '<div style="font-size:11px;color:var(--txt3)">' + esc(kh.ho_ten||'—') + '</div>';
+      rHtml += '</div>';
+      rHtml += loanStatusBadge(a.status);
+      rHtml += '</div>';
+    });
+    recentEl.innerHTML = rHtml || '<div style="color:var(--txt3);font-size:13px">Chưa có hồ sơ</div>';
+  }
+}
+
+// ── TABLE ────────────────────────────────────────
+async function renderLoanTable() {
+  var tbody = document.getElementById('loan-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="8"><div class="empty-st">⏳<br>Đang tải...</div></td></tr>';
+
+  if (!_loanApps.length) await loadLoanApps();
+
+  var q      = ((document.getElementById('loan-q')||{}).value||'').trim().toLowerCase();
+  var stF    = ((document.getElementById('loan-f-status')||{}).value||'');
+  var typeF  = ((document.getElementById('loan-f-type')||{}).value||'');
+  var cbF    = ((document.getElementById('loan-f-cb')||{}).value||'');
+
+  var list = _loanApps.filter(function(a){
+    var kh = (a.loan_customers && a.loan_customers[0]) || {};
+    if (q) {
+      var hay = (a.ma_hs||'').toLowerCase() + ' ' + (kh.ho_ten||'').toLowerCase() + ' ' + (kh.cmnd_cccd||'').toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    if (stF   && a.status    !== stF)   return false;
+    if (typeF && a.loai_vay  !== typeF) return false;
+    if (cbF   && a.created_by !== cbF) return false;
+    return true;
+  });
+
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-st">📭<br>Không tìm thấy hồ sơ nào</div></td></tr>';
+    return;
+  }
+
+  var html = '';
+  list.forEach(function(a){
+    var kh = (a.loan_customers && a.loan_customers[0]) || {};
+    // Find CB name
+    var cbUser = (window.users||[]).find(function(u){ return u.id === a.created_by; });
+    var cbName = cbUser ? cbUser.name : (a.created_by ? '—' : 'Hệ thống');
+    html += '<tr>';
+    html += '<td style="font-weight:700;color:var(--blue);cursor:pointer" onclick="openLoanModal(\''+esc(a.id)+'\')">'+esc(a.ma_hs)+'</td>';
+    html += '<td><div style="font-weight:600">'+esc(kh.ho_ten||'—')+'</div><div style="font-size:11px;color:var(--txt3)">'+esc(kh.cmnd_cccd||'')+'</div></td>';
+    html += '<td><span style="font-size:12px;background:var(--surf2);padding:2px 7px;border-radius:4px">'+esc(LOAN_TYPE_LBL[a.loai_vay]||a.loai_vay||'—')+'</span></td>';
+    html += '<td style="font-weight:600;color:var(--blue)">'+esc(fmtMoney(a.so_tien_vay))+'</td>';
+    html += '<td>'+loanStatusBadge(a.status)+'</td>';
+    html += '<td style="font-size:12px">'+esc(cbName)+'</td>';
+    html += '<td style="font-size:12px;color:var(--txt3)">'+esc(a.ngay_tiep_nhan ? new Date(a.ngay_tiep_nhan).toLocaleDateString('vi-VN') : '—')+'</td>';
+    html += '<td style="text-align:center"><button class="btn btn-sm" onclick="openLoanModal(\''+esc(a.id)+'\')">Xem</button></td>';
+    html += '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+// ── MODAL CHI TIẾT ───────────────────────────────
+async function openLoanModal(id) {
+  _loanCurrentId = id;
+  // Find app
+  var a = _loanApps.find(function(x){ return x.id === id; });
+  if (!a) {
+    // try load
+    await loadLoanApps();
+    a = _loanApps.find(function(x){ return x.id === id; });
+  }
+  if (!a) return showNotif('Không tìm thấy hồ sơ!', 'err');
+
+  // Show modal
+  var bd = document.getElementById('loan-modal-backdrop');
+  var mo = document.getElementById('loan-modal');
+  if (bd) { bd.style.display = ''; }
+  if (mo) { mo.style.display = 'flex'; }
+
+  // Title
+  var title = document.getElementById('loan-modal-title');
+  var subEl  = document.getElementById('loan-modal-sub');
+  if (title) title.textContent = 'Hồ Sơ: ' + (a.ma_hs||'');
+  if (subEl)  subEl.textContent = LOAN_TYPE_LBL[a.loai_vay] || a.loai_vay || '';
+
+  // Status badge in footer
+  var stBadge = document.getElementById('loan-modal-status-badge');
+  if (stBadge) stBadge.innerHTML = loanStatusBadge(a.status);
+
+  // Show update button for cb/ql
+  var canEdit = window.currentUser && (window.currentUser.role === 'cb' || window.currentUser.role === 'ql' || window.currentUser.role === 'admin');
+  var updBtn = document.getElementById('loan-btn-update-status');
+  if (updBtn) updBtn.style.display = canEdit ? '' : 'none';
+
+  // Reset to first tab
+  loanModalTab('kh');
+
+  // Fill KH tab
+  _fillLoanModalKH(a);
+
+  // Load detail tables async
+  _loadLoanModalDetail(id);
+}
+
+function _fillLoanModalKH(a) {
+  var kh = (a.loan_customers && a.loan_customers[0]) || {};
+  var khEl = document.getElementById('loan-kh-info');
+  if (khEl) {
+    khEl.innerHTML = [
+      ['Họ tên',          kh.ho_ten],
+      ['CMND/CCCD',       kh.cmnd_cccd],
+      ['Ngày sinh',       kh.ngay_sinh ? new Date(kh.ngay_sinh).toLocaleDateString('vi-VN') : null],
+      ['Điện thoại',      kh.so_dien_thoai],
+      ['Email',           kh.email],
+      ['Địa chỉ',         kh.dia_chi],
+      ['Nghề nghiệp',     kh.nghe_nghiep],
+      ['Thu nhập/tháng',  fmtMoney(kh.thu_nhap_thang)]
+    ].map(function(r){
+      return '<div class="info-row"><span class="info-lbl">'+esc(r[0])+'</span><span class="info-val">'+esc(r[1]||'—')+'</span></div>';
+    }).join('');
+  }
+
+  var vayEl = document.getElementById('loan-vay-info');
+  if (vayEl) {
+    vayEl.innerHTML = [
+      ['Loại vay',        LOAN_TYPE_LBL[a.loai_vay] || a.loai_vay],
+      ['Số tiền vay',     fmtMoney(a.so_tien_vay)],
+      ['Kỳ hạn',          a.ky_han ? a.ky_han + ' tháng' : null],
+      ['Lãi suất',        a.lai_suat ? a.lai_suat + '%/năm' : null],
+      ['Mục đích vay',    a.muc_dich_vay],
+      ['Chính sách vay',  a.chinh_sach_vay],
+      ['Ngày tiếp nhận',  a.ngay_tiep_nhan ? new Date(a.ngay_tiep_nhan).toLocaleDateString('vi-VN') : null],
+      ['Ngày giải ngân',  a.ngay_giai_ngan ? new Date(a.ngay_giai_ngan).toLocaleDateString('vi-VN') : null],
+      ['Ghi chú',         a.ghi_chu]
+    ].map(function(r){
+      return '<div class="info-row"><span class="info-lbl">'+esc(r[0])+'</span><span class="info-val">'+esc(r[1]||'—')+'</span></div>';
+    }).join('');
+  }
+}
+
+async function _loadLoanModalDetail(appId) {
+  if (!window.supabase) return;
+  try {
+    // Load collaterals, documents, workflow in parallel
+    var [tsRes, docRes, wfRes] = await Promise.all([
+      window.supabase.from('loan_collaterals').select('*').eq('application_id', appId),
+      window.supabase.from('loan_documents').select('*').eq('application_id', appId).order('uploaded_at', {ascending:false}),
+      window.supabase.from('loan_workflow').select('*').eq('application_id', appId).order('created_at', {ascending:false})
+    ]);
+
+    // TSĐB
+    var tsdbEl = document.getElementById('loan-tsdb-list');
+    if (tsdbEl) {
+      var ts = (tsRes.data || []);
+      if (!ts.length) {
+        tsdbEl.innerHTML = '<div style="color:var(--txt3);font-size:13px;padding:8px 0">Chưa có tài sản đảm bảo</div>';
+      } else {
+        tsdbEl.innerHTML = ts.map(function(t){
+          return '<div style="border:1px solid var(--bdr);border-radius:8px;padding:12px;margin-bottom:8px">'
+            + '<div style="display:flex;justify-content:space-between;margin-bottom:6px">'
+            + '<span style="font-weight:700">'+esc(t.loai_tai_san||'TSĐB')+'</span>'
+            + '<span style="font-size:12px;color:var(--blue);font-weight:600">'+esc(fmtMoney(t.gia_tri_dinh_gia))+'</span>'
+            + '</div>'
+            + '<div class="info-row"><span class="info-lbl">Địa chỉ</span><span class="info-val">'+esc(t.dia_chi||'—')+'</span></div>'
+            + '<div class="info-row"><span class="info-lbl">Số GCN</span><span class="info-val">'+esc(t.so_gcn||'—')+'</span></div>'
+            + '<div class="info-row"><span class="info-lbl">Diện tích</span><span class="info-val">'+(t.dien_tich?t.dien_tich+' m²':'—')+'</span></div>'
+            + '</div>';
+        }).join('');
+      }
+    }
+
+    // Documents
+    var docEl = document.getElementById('loan-docs-list');
+    if (docEl) {
+      var docs = (docRes.data || []);
+      if (!docs.length) {
+        docEl.innerHTML = '<div style="color:var(--txt3);font-size:13px;padding:8px 0">Chưa có giấy tờ nào được tải lên</div>';
+      } else {
+        docEl.innerHTML = '<table style="width:100%;font-size:13px;border-collapse:collapse">'
+          + '<thead><tr>'
+          + '<th style="text-align:left;padding:7px 8px;font-size:11px;color:var(--txt3);border-bottom:1px solid var(--bdr)">Loại giấy tờ</th>'
+          + '<th style="text-align:left;padding:7px 8px;font-size:11px;color:var(--txt3);border-bottom:1px solid var(--bdr)">Tên file</th>'
+          + '<th style="text-align:left;padding:7px 8px;font-size:11px;color:var(--txt3);border-bottom:1px solid var(--bdr)">Ngày tải</th>'
+          + '</tr></thead><tbody>'
+          + docs.map(function(d){
+            return '<tr>'
+              + '<td style="padding:7px 8px;border-bottom:1px solid var(--bdr)">'+esc(d.loai_giay_to||'—')+'</td>'
+              + '<td style="padding:7px 8px;border-bottom:1px solid var(--bdr)">'+(d.url?'<a href="'+esc(d.url)+'" target="_blank" style="color:var(--blue)">'+esc(d.ten_file||'Xem file')+'</a>':esc(d.ten_file||'—'))+'</td>'
+              + '<td style="padding:7px 8px;border-bottom:1px solid var(--bdr);color:var(--txt3);font-size:12px">'+esc(d.uploaded_at?new Date(d.uploaded_at).toLocaleDateString('vi-VN'):'—')+'</td>'
+              + '</tr>';
+          }).join('')
+          + '</tbody></table>';
+      }
+    }
+
+    // Workflow
+    var wfEl = document.getElementById('loan-wf-list');
+    if (wfEl) {
+      var wf = (wfRes.data || []);
+      if (!wf.length) {
+        wfEl.innerHTML = '<div style="color:var(--txt3);font-size:13px;padding:8px 0">Chưa có lịch sử xử lý</div>';
+      } else {
+        var STEP_LBL = { tham_dinh:'Thẩm định', phe_duyet:'Phê duyệt', giai_ngan:'Giải ngân', ky_hop_dong:'Ký hợp đồng', tu_choi:'Từ chối', ghi_chu:'Ghi chú' };
+        var ROLE_LBL2 = { cb_qlkh:'CB QLKH', cb_rr:'CB Rủi ro', ho_tro_td:'Hỗ trợ TD', qttd:'QTTD' };
+        wfEl.innerHTML = wf.map(function(w){
+          return '<div class="wf-step">'
+            + '<div class="wf-dot"></div>'
+            + '<div style="flex:1">'
+            + '<div style="display:flex;justify-content:space-between">'
+            + '<span style="font-size:13px;font-weight:600">'+esc(STEP_LBL[w.buoc_xu_ly]||w.buoc_xu_ly||'—')+'</span>'
+            + '<span class="wf-time">'+esc(w.created_at?new Date(w.created_at).toLocaleString('vi-VN'):'—')+'</span>'
+            + '</div>'
+            + '<div style="font-size:12px;color:var(--txt3);margin-top:2px">'+esc(ROLE_LBL2[w.vai_tro_xu_ly]||w.vai_tro_xu_ly||'')+'</div>'
+            + (w.ghi_chu?'<div style="font-size:13px;margin-top:4px;color:var(--txt)">'+esc(w.ghi_chu)+'</div>':'')
+            + '</div>'
+            + '</div>';
+        }).join('');
+      }
+    }
+  } catch(e) {
+    console.warn('_loadLoanModalDetail error', e);
+  }
+}
+
+function closeLoanModal() {
+  var bd = document.getElementById('loan-modal-backdrop');
+  var mo = document.getElementById('loan-modal');
+  if (bd) bd.style.display = 'none';
+  if (mo) mo.style.display = 'none';
+  _loanCurrentId = null;
+}
+
+function loanModalTab(tab) {
+  document.querySelectorAll('.loan-mtab').forEach(function(b){ b.classList.remove('active'); });
+  document.querySelectorAll('.loan-mpanel').forEach(function(p){ p.classList.remove('active'); });
+  var btn = document.querySelector('.loan-mtab[data-lt="'+tab+'"]');
+  var panel = document.getElementById('loan-mp-' + tab);
+  if (btn)   btn.classList.add('active');
+  if (panel) panel.classList.add('active');
+}
+
+// ── UPDATE STATUS (placeholder) ─────────────────
+function openUpdateStatusModal() {
+  showNotif('Tính năng cập nhật trạng thái đang phát triển', 'info');
+}
+
+// ── TẠO HỒ SƠ MỚI ───────────────────────────────
+function openNewLoanModal() {
+  var canAdd = window.currentUser && (window.currentUser.role === 'cb' || window.currentUser.role === 'ql');
+  if (!canAdd) return showNotif('Chỉ CB QLKH được tạo hồ sơ mới', 'err');
+
+  // Reset form
+  ['ln-loaivay','ln-ten','ln-cmnd','ln-sdt','ln-sotien','ln-kyhan','ln-laisuat','ln-mucdich','ln-ghichu'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) { if(el.tagName==='SELECT') el.selectedIndex=0; else el.value=''; }
+  });
+  var errEl = document.getElementById('ln-err');
+  if (errEl) errEl.style.display = 'none';
+
+  document.getElementById('loan-new-backdrop').style.display = '';
+  document.getElementById('loan-new-modal').style.display = 'flex';
+  document.getElementById('loan-new-modal').style.flexDirection = 'column';
+}
+
+function closeNewLoanModal() {
+  document.getElementById('loan-new-backdrop').style.display = 'none';
+  document.getElementById('loan-new-modal').style.display = 'none';
+}
+
+async function saveLoanApp() {
+  var errEl = document.getElementById('ln-err');
+  var saveBtn = document.getElementById('ln-save-btn');
+
+  function showErr(msg){ if(errEl){ errEl.textContent=msg; errEl.style.display=''; } }
+
+  var loaivay = (document.getElementById('ln-loaivay')||{}).value||'';
+  var ten     = ((document.getElementById('ln-ten')||{}).value||'').trim();
+  var cmnd    = ((document.getElementById('ln-cmnd')||{}).value||'').trim();
+  var sdt     = ((document.getElementById('ln-sdt')||{}).value||'').trim();
+  var sotien  = parseFloat((document.getElementById('ln-sotien')||{}).value||'') || null;
+  var kyhan   = parseInt((document.getElementById('ln-kyhan')||{}).value||'') || null;
+  var ls      = parseFloat((document.getElementById('ln-laisuat')||{}).value||'') || null;
+  var mucdich = ((document.getElementById('ln-mucdich')||{}).value||'').trim();
+  var ghichu  = ((document.getElementById('ln-ghichu')||{}).value||'').trim();
+
+  if (!ten)  return showErr('Vui lòng nhập tên khách hàng');
+  if (!cmnd) return showErr('Vui lòng nhập CMND/CCCD');
+  if (errEl) errEl.style.display = 'none';
+
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Đang lưu...'; }
+
+  try {
+    if (!window.supabase) throw new Error('Chưa kết nối Supabase');
+
+    // Generate mã HS: HS-YYYYMMDD-XXXX
+    var d = new Date();
+    var dStr = d.getFullYear().toString() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+    var rand = Math.floor(Math.random()*9000+1000);
+    var maHS = 'HS-' + dStr + '-' + rand;
+
+    // Insert loan_application
+    var { data: appData, error: appErr } = await window.supabase
+      .from('loan_applications')
+      .insert({
+        ma_hs: maHS,
+        loai_vay: loaivay,
+        status: 'tiep_nhan',
+        so_tien_vay: sotien,
+        ky_han: kyhan,
+        lai_suat: ls,
+        muc_dich_vay: mucdich || null,
+        ghi_chu: ghichu || null,
+        created_by: window.currentUser ? window.currentUser.id : null
+      })
+      .select()
+      .single();
+
+    if (appErr) throw appErr;
+
+    // Insert loan_customer
+    var { error: khErr } = await window.supabase
+      .from('loan_customers')
+      .insert({
+        application_id: appData.id,
+        ho_ten: ten,
+        cmnd_cccd: cmnd,
+        so_dien_thoai: sdt || null
+      });
+
+    if (khErr) throw khErr;
+
+    // Insert workflow step
+    await window.supabase.from('loan_workflow').insert({
+      application_id: appData.id,
+      buoc_xu_ly: 'tham_dinh',
+      vai_tro_xu_ly: 'cb_qlkh',
+      ghi_chu: 'Tiếp nhận hồ sơ — tạo bởi ' + (window.currentUser ? window.currentUser.name : 'hệ thống')
+    });
+
+    closeNewLoanModal();
+    showNotif('✅ Đã tạo hồ sơ ' + maHS + ' thành công!');
+
+    // Reload
+    await loadLoanApps();
+    renderLoanTable();
+    // Update badge
+    var badge = document.getElementById('loan-badge-count');
+    if (badge) badge.textContent = _loanApps.length;
+
+  } catch(e) {
+    showErr('Lỗi: ' + (e.message || JSON.stringify(e)));
+  } finally {
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Lưu hồ sơ'; }
+  }
+}
+

@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<!-- BUILD: 20261128_152000 -->
+<!-- BUILD: 20261128_200000 -->
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -178,6 +178,58 @@
 .perm-n { color: var(--txt3); font-size: 13px; }
 .perm-banner { background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
 #usr-table tbody tr:hover td { background: var(--surf2); }
+
+/* ── Loan module layout ── */
+.proj-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+.proj-page { display: none; flex-direction: column; overflow-y: auto; padding: 20px; flex: 1; }
+.proj-page.active { display: flex; }
+.p-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-shrink: 0; }
+.p-title { font-size: 16px; font-weight: 700; color: var(--txt); }
+.stat-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.stat-row .stat-card { flex: 1; min-width: 140px; }
+.p-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.p-card { background: var(--surf); border: 1px solid var(--bdr); border-radius: var(--rl); padding: 14px 16px; }
+.p-card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--txt3); border-bottom: 1px solid var(--bdr); padding-bottom: 8px; margin-bottom: 10px; }
+.filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.f-inp { padding: 7px 10px; border: 1px solid var(--bdr); border-radius: 7px; font-size: 13px; font-family: inherit; background: var(--surf); color: var(--txt); outline: none; transition: .15s; }
+.f-inp:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(0,80,200,.12); }
+.f-sel { padding: 7px 10px; border: 1px solid var(--bdr); border-radius: 7px; font-size: 13px; font-family: inherit; background: var(--surf); color: var(--txt); cursor: pointer; }
+.tbl-wrap { overflow-x: auto; flex: 1; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-tbl th { padding: 9px 12px; background: var(--surf2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--txt3); border-bottom: 2px solid var(--bdr); white-space: nowrap; text-align: left; }
+.data-tbl td { padding: 9px 12px; border-bottom: 1px solid var(--bdr); color: var(--txt); vertical-align: middle; }
+.data-tbl tbody tr:hover td { background: var(--surf2); }
+.form-row { display: flex; flex-direction: column; gap: 4px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--txt2); }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 300; }
+.modal-box { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: var(--surf); border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.25); z-index: 301; display: flex; }
+.modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 20px 14px; border-bottom: 1px solid var(--bdr); }
+.modal-title { font-size: 15px; font-weight: 700; }
+.modal-close { background: none; border: none; font-size: 18px; cursor: pointer; color: var(--txt3); padding: 2px 6px; border-radius: 6px; }
+.modal-close:hover { background: var(--surf2); color: var(--txt); }
+.modal-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--bdr); background: var(--surf2); border-radius: 0 0 12px 12px; flex-shrink: 0; }
+.loan-mtab { padding: 10px 16px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: none; color: var(--txt2); border-bottom: 3px solid transparent; transition: all .15s; font-family: inherit; }
+.loan-mtab:hover { color: var(--txt); background: var(--surf2); }
+.loan-mtab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+.loan-mpanel { display: none; }
+.loan-mpanel.active { display: block; }
+.info-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--bdr); font-size: 13px; }
+.info-row:last-child { border-bottom: none; }
+.info-lbl { color: var(--txt3); font-weight: 500; }
+.info-val { color: var(--txt); font-weight: 600; text-align: right; max-width: 60%; }
+.ls-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+.ls-tiep_nhan { background: #e0f2fe; color: #0369a1; }
+.ls-tham_dinh { background: #fef9c3; color: #854d0e; }
+.ls-trinh_duyet { background: #ede9fe; color: #6d28d9; }
+.ls-ky_hop_dong { background: #d1fae5; color: #065f46; }
+.ls-hoan_thien_tsdb { background: #fed7aa; color: #9a3412; }
+.ls-giai_ngan { background: #dcfce7; color: #15803d; }
+.ls-hoan_thanh { background: #d1d5db; color: #374151; }
+.ls-tu_choi { background: #fee2e2; color: #991b1b; }
+.ls-tam_dung { background: #f3f4f6; color: #6b7280; }
+.wf-step { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--bdr); }
+.wf-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); flex-shrink: 0; margin-top: 4px; }
+.wf-time { font-size: 11px; color: var(--txt3); white-space: nowrap; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
@@ -246,12 +298,218 @@
          MODULE 1: HỒ SƠ VAY
     ══════════════════════════════════════════ -->
     <div class="mod-panel" id="mod-loan">
-      <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--txt3)">
-        <div style="font-size:48px">🚧</div>
-        <div style="font-size:16px;font-weight:600">Module Hồ sơ Vay</div>
-        <div style="font-size:13px">Đang phát triển — coming soon</div>
+
+      <!-- ── LOAN SIDEBAR ── -->
+      <div class="proj-sidebar" id="loan-sidebar">
+        <div class="proj-sb-logo">
+          <div class="bn">Hồ Sơ Vay</div>
+          <div class="bs">Quản lý tín dụng</div>
+        </div>
+        <nav class="proj-sb-nav">
+          <div class="proj-nav-sec">Tổng quan</div>
+          <div class="proj-nav-it active" id="loan-pni-dash" onclick="loanShowPage('dash')">📊 Dashboard</div>
+          <div class="proj-nav-it" id="loan-pni-list" onclick="loanShowPage('list')">📋 Danh sách hồ sơ
+            <span class="proj-nav-badge" id="loan-badge-count">—</span>
+          </div>
+          <div class="proj-nav-sec" id="loan-pns-add" style="display:none"></div>
+          <div class="proj-nav-it" id="loan-pni-add" onclick="openNewLoanModal()" style="display:none">➕ Tạo hồ sơ mới</div>
+        </nav>
       </div>
+
+      <!-- ── LOAN CONTENT ── -->
+      <div class="proj-main" id="loan-main">
+
+        <!-- PAGE: Dashboard -->
+        <div class="proj-page active" id="loan-page-dash">
+          <div class="p-topbar">
+            <div class="p-title">📊 Dashboard Hồ Sơ Vay</div>
+            <div style="color:var(--txt3);font-size:12px" id="loan-dash-subtitle"></div>
+          </div>
+          <div class="stat-row" id="loan-stat-row">
+            <div class="stat-card bl"><div class="stat-lbl">Tổng hồ sơ</div><div class="stat-val" id="loan-s-total">—</div><div class="stat-sub">Đang theo dõi</div></div>
+            <div class="stat-card am"><div class="stat-lbl">Đang xử lý</div><div class="stat-val" id="loan-s-active">—</div><div class="stat-sub">Chưa hoàn thành</div></div>
+            <div class="stat-card pu"><div class="stat-lbl">Chờ duyệt</div><div class="stat-val" id="loan-s-trinh">—</div><div class="stat-sub">Trình phê duyệt</div></div>
+            <div class="stat-card gr"><div class="stat-lbl">Đã giải ngân</div><div class="stat-val" id="loan-s-gn">—</div><div class="stat-sub">Tháng này</div></div>
+            <div class="stat-card rd"><div class="stat-lbl">Từ chối</div><div class="stat-val" id="loan-s-tc">—</div><div class="stat-sub">Tháng này</div></div>
+          </div>
+          <div class="p-two-col" style="margin-top:16px">
+            <div class="p-card">
+              <div class="p-card-title">Phân bổ theo trạng thái</div>
+              <div id="loan-status-breakdown" style="margin-top:8px"></div>
+            </div>
+            <div class="p-card">
+              <div class="p-card-title">Hồ sơ mới nhất</div>
+              <div id="loan-recent-list" style="margin-top:8px"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAGE: Danh sách -->
+        <div class="proj-page" id="loan-page-list">
+          <div class="p-topbar">
+            <div class="p-title">📋 Danh Sách Hồ Sơ Vay</div>
+            <button class="btn btn-primary" id="loan-btn-new" onclick="openNewLoanModal()" style="display:none">➕ Tạo hồ sơ</button>
+          </div>
+          <div class="filter-bar" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
+            <input class="f-inp" id="loan-q" placeholder="🔍 Tìm mã HS, tên KH..." oninput="renderLoanTable()" style="width:200px">
+            <select class="f-sel" id="loan-f-status" onchange="renderLoanTable()">
+              <option value="">Tất cả trạng thái</option>
+              <option value="tiep_nhan">Tiếp nhận</option>
+              <option value="tham_dinh">Thẩm định</option>
+              <option value="trinh_duyet">Trình duyệt</option>
+              <option value="ky_hop_dong">Ký hợp đồng</option>
+              <option value="hoan_thien_tsdb">Hoàn thiện TSĐB</option>
+              <option value="giai_ngan">Giải ngân</option>
+              <option value="hoan_thanh">Hoàn thành</option>
+              <option value="tu_choi">Từ chối</option>
+              <option value="tam_dung">Tạm dừng</option>
+            </select>
+            <select class="f-sel" id="loan-f-type" onchange="renderLoanTable()">
+              <option value="">Tất cả loại</option>
+              <option value="bds_du_an">BĐS dự án</option>
+              <option value="tieu_dung">Tiêu dùng</option>
+            </select>
+            <select class="f-sel" id="loan-f-cb" onchange="renderLoanTable()" style="display:none">
+              <option value="">Tất cả CB</option>
+            </select>
+          </div>
+          <div class="tbl-wrap">
+            <table class="data-tbl">
+              <thead>
+                <tr>
+                  <th>Mã HS</th>
+                  <th>Khách hàng</th>
+                  <th>Loại vay</th>
+                  <th>Số tiền vay</th>
+                  <th>Trạng thái</th>
+                  <th>Cán bộ QLKH</th>
+                  <th>Ngày tiếp nhận</th>
+                  <th style="text-align:center">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="loan-tbody">
+                <tr><td colspan="8"><div class="empty-st">⏳<br>Đang tải...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /loan-main -->
     </div><!-- /mod-loan -->
+
+    <!-- MODAL: Chi tiết hồ sơ vay -->
+    <div class="modal-backdrop" id="loan-modal-backdrop" onclick="closeLoanModal()" style="display:none"></div>
+    <div class="modal-box" id="loan-modal" style="display:none;max-width:800px;width:95vw;max-height:90vh;overflow:hidden;flex-direction:column">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="loan-modal-title">Hồ Sơ Vay</div>
+          <div style="font-size:12px;color:var(--txt3);margin-top:2px" id="loan-modal-sub"></div>
+        </div>
+        <button class="modal-close" onclick="closeLoanModal()">✕</button>
+      </div>
+      <div style="display:flex;border-bottom:1px solid var(--bdr);padding:0 20px;gap:0;flex-shrink:0">
+        <button class="loan-mtab active" data-lt="kh" onclick="loanModalTab('kh')">👤 Khách hàng</button>
+        <button class="loan-mtab" data-lt="tsdb" onclick="loanModalTab('tsdb')">🏠 TSĐB</button>
+        <button class="loan-mtab" data-lt="giaytо" onclick="loanModalTab('giaytо')">📄 Giấy tờ</button>
+        <button class="loan-mtab" data-lt="workflow" onclick="loanModalTab('workflow')">🔄 Workflow</button>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:20px">
+        <div class="loan-mpanel active" id="loan-mp-kh">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="p-card">
+              <div class="p-card-title">👤 Thông tin khách hàng</div>
+              <div id="loan-kh-info" style="margin-top:8px"></div>
+            </div>
+            <div class="p-card">
+              <div class="p-card-title">💰 Thông tin khoản vay</div>
+              <div id="loan-vay-info" style="margin-top:8px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="loan-mpanel" id="loan-mp-tsdb">
+          <div class="p-card">
+            <div class="p-card-title">🏠 Tài sản đảm bảo</div>
+            <div id="loan-tsdb-list" style="margin-top:8px"></div>
+          </div>
+        </div>
+        <div class="loan-mpanel" id="loan-mp-giaytо">
+          <div class="p-card">
+            <div class="p-card-title">📄 Hồ sơ giấy tờ</div>
+            <div id="loan-docs-list" style="margin-top:8px"></div>
+          </div>
+        </div>
+        <div class="loan-mpanel" id="loan-mp-workflow">
+          <div class="p-card">
+            <div class="p-card-title">🔄 Lịch sử xử lý</div>
+            <div id="loan-wf-list" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" id="loan-modal-footer">
+        <span id="loan-modal-status-badge"></span>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="closeLoanModal()">Đóng</button>
+          <button class="btn btn-primary" id="loan-btn-update-status" onclick="openUpdateStatusModal()" style="display:none">Cập nhật trạng thái</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Tạo hồ sơ mới -->
+    <div class="modal-backdrop" id="loan-new-backdrop" onclick="closeNewLoanModal()" style="display:none"></div>
+    <div class="modal-box" id="loan-new-modal" style="display:none;max-width:600px;width:95vw;max-height:90vh;overflow-y:auto;flex-direction:column">
+      <div class="modal-header">
+        <div class="modal-title">➕ Tạo hồ sơ vay mới</div>
+        <button class="modal-close" onclick="closeNewLoanModal()">✕</button>
+      </div>
+      <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+        <div class="form-row">
+          <label class="form-label">Loại vay *</label>
+          <select class="f-sel" id="ln-loaivay" style="width:100%">
+            <option value="bds_du_an">BĐS dự án (Prima Bay)</option>
+            <option value="tieu_dung">Tiêu dùng</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Tên khách hàng *</label>
+          <input class="f-inp" id="ln-ten" placeholder="Nguyễn Văn A" style="width:100%">
+        </div>
+        <div class="form-row">
+          <label class="form-label">CMND/CCCD *</label>
+          <input class="f-inp" id="ln-cmnd" placeholder="012345678901" style="width:100%">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Số điện thoại</label>
+          <input class="f-inp" id="ln-sdt" placeholder="0912345678" style="width:100%">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Số tiền vay (VNĐ)</label>
+          <input class="f-inp" id="ln-sotien" type="number" placeholder="2000000000" style="width:100%">
+        </div>
+        <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <label class="form-label">Kỳ hạn (tháng)</label>
+            <input class="f-inp" id="ln-kyhan" type="number" placeholder="120" style="width:100%">
+          </div>
+          <div>
+            <label class="form-label">Lãi suất (%/năm)</label>
+            <input class="f-inp" id="ln-laisuat" type="number" step="0.1" placeholder="8.5" style="width:100%">
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Mục đích vay</label>
+          <input class="f-inp" id="ln-mucdich" placeholder="Mua căn hộ Prima Bay..." style="width:100%">
+        </div>
+        <div class="form-row">
+          <label class="form-label">Ghi chú</label>
+          <textarea class="f-inp" id="ln-ghichu" rows="3" placeholder="Ghi chú thêm..." style="width:100%;resize:vertical"></textarea>
+        </div>
+        <div id="ln-err" style="color:var(--red);font-size:13px;display:none"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" onclick="closeNewLoanModal()">Hủy</button>
+        <button class="btn btn-primary" onclick="saveLoanApp()" id="ln-save-btn">💾 Lưu hồ sơ</button>
+      </div>
+    </div>
 
     <!-- ══════════════════════════════════════════
          MODULE 2: DỰ ÁN PRIMA BAY
@@ -741,7 +999,7 @@
      JS MODULES
 ══════════════════════════════════════════════════ -->
 <script src="js/core.js?v=20261128k"></script>
-<script src="js/mod-loan.js?v=20261128k"></script>
+<script src="js/mod-loan.js?v=20261128m"></script>
 <script src="js/mod-primabay.js?v=20261128k"></script>
 
 <script>
@@ -758,6 +1016,7 @@ function switchModule(mod) {
   var btnTop = document.getElementById('btn-new-hs-top');
   if (btnTop) btnTop.classList.toggle('hide', mod !== 'loan' || !(window.currentUser && (window.currentUser.role === 'admin' || window.currentUser.role === 'ql' || window.currentUser.role === 'cb')));
   if (mod === 'project' && window.currentUser) renderBIDVTable();
+  if (mod === 'loan' && window.currentUser && typeof loanShowPage === 'function') loanShowPage('dash');
 }
 
 // ── Project page switcher ─────────────────────────
