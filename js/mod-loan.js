@@ -332,8 +332,9 @@ function fld(label, id, val, dis, placeholder, type, full, extra) {
 }
 
 function buildHSForm(h) {
-  var locked  = h && h.locked;
-  var kLocked = h && h.kLocked;
+  h = h || {};
+  var locked  = h.locked;
+  var kLocked = h.kLocked;
   var body    = document.getElementById('mhs-body');
 
   // Phân quyền
