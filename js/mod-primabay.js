@@ -445,7 +445,7 @@ async function doExportContracts(){
         var h=enrichH(hsList_[i]);btn.textContent='⏳ ('+(i+1)+'/'+hsList_.length+')...';
         var zip=new JSZip();
         var dd=buildDocData(h);
-        var fn=(h.tenKH||'KH').replace(/\s+/g,'_')+'_'+(h.cccd||'');
+        var fn=(h.maCanHo?h.maCanHo+'_':'')+(h.tenKH||'KH').replace(/\s+/g,'_')+'_'+(h.cccd||'');
         for(var j=0;j<selectedBM.length;j++){
           try{var ab=await fillTemplate(selectedBM[j].key,dd);zip.file(BM_FILES[selectedBM[j].key].name+'_'+fn.replace(/\s+/g,'_')+'.docx',ab);}
           catch(e){console.error(e);showNotif('⚠️ Lỗi '+selectedBM[j].key+': '+e.message);}
@@ -458,7 +458,7 @@ async function doExportContracts(){
       for(var i=0;i<hsList_.length;i++){
         var h=enrichH(hsList_[i]);btn.textContent='⏳ ('+(i+1)+'/'+hsList_.length+')...';
         var dd=buildDocData(h);
-        var fn=(h.tenKH||'KH').replace(/\s+/g,'_')+'_'+(h.cccd||'');
+        var fn=(h.maCanHo?h.maCanHo+'_':'')+(h.tenKH||'KH').replace(/\s+/g,'_')+'_'+(h.cccd||'');
         for(var j=0;j<selectedBM.length;j++){
           try{var ab=await fillTemplate(selectedBM[j].key,dd);zip.file(fn+'/'+BM_FILES[selectedBM[j].key].name+'.docx',ab);}
           catch(e){console.error(e);}

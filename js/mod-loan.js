@@ -1571,7 +1571,7 @@ function exportHS(){
   lines.push('Chot boi: '+(h.lockedBy||'—')+' luc '+(h.lockedAt||'—'));
   var blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download='HoSo_'+h.id+'_'+(h.tenKH||'kh').replace(/\s/g,'_')+'.txt';
+  a.download='HoSo_'+(h.maCanHo?h.maCanHo+'_':'')+(h.tenKH||'kh').replace(/\s/g,'_')+'.txt';
   a.click(); addLog('Xuat ho so: '+h.tenKH, 'green', currentHSId);
 }
 
