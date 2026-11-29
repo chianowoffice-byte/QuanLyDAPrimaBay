@@ -3223,10 +3223,9 @@ async function openLoanModal(id) {
   var stBadge = document.getElementById('loan-modal-status-badge');
   if (stBadge) stBadge.innerHTML = loanStatusBadge(a.status);
 
-  // Show update button for cb/ql
-  var canEdit = window.currentUser && (window.currentUser.role === 'cb' || window.currentUser.role === 'ql' || window.currentUser.role === 'admin');
+  // Ẩn nút cập nhật trạng thái cũ (workflow panel thay thế)
   var updBtn = document.getElementById('loan-btn-update-status');
-  if (updBtn) updBtn.style.display = canEdit ? '' : 'none';
+  if (updBtn) updBtn.style.display = 'none';
 
   // Reset to first tab
   loanModalTab('kh');
@@ -3236,6 +3235,9 @@ async function openLoanModal(id) {
 
   // Load detail tables async
   _loadLoanModalDetail(id);
+
+  // Render workflow panel (phân quyền 7 bước)
+  if (typeof renderWorkflowPanel === 'function') renderWorkflowPanel(a);
 }
 
 function _fillLoanModalKH(a) {
@@ -3375,9 +3377,9 @@ function loanModalTab(tab) {
   if (panel) panel.classList.add('active');
 }
 
-// ── UPDATE STATUS (placeholder) ─────────────────
+// ── UPDATE STATUS → redirect sang workflow panel ──
 function openUpdateStatusModal() {
-  showNotif('Tính năng cập nhật trạng thái đang phát triển', 'info');
+  loanModalTab('workflow');
 }
 
 // ── TẠO HỒ SƠ MỚI ───────────────────────────────
@@ -3465,12 +3467,14 @@ async function saveLoanApp() {
 
     if (khErr) throw khErr;
 
-    // Insert workflow step
+    // Ghi log bước 1: Tiếp nhận hồ sơ
     await window.supabase.from('loan_workflow').insert({
       application_id: appData.id,
-      buoc_xu_ly: 'tham_dinh',
-      vai_tro_xu_ly: 'cb_qlkh',
-      ghi_chu: 'Tiếp nhận hồ sơ — tạo bởi ' + (window.currentUser ? window.currentUser.name : 'hệ thống')
+      buoc_xu_ly:    'tiep_nhan',
+      role_group:    'cb_qlkh',
+      nguoi_xu_ly:   (window.currentUser ? window.currentUser.name : 'hệ thống'),
+      approved:      true,
+      ghi_chu:       'Tạo và tiếp nhận hồ sơ'
     });
 
     closeNewLoanModal();
@@ -3487,6 +3491,226 @@ async function saveLoanApp() {
     showErr('Lỗi: ' + (e.message || JSON.stringify(e)));
   } finally {
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Lưu hồ sơ'; }
+  }
+}
+
+
+// ══════════════════════════════════════════════════════════════
+// WORKFLOW ENGINE — 7 bước phân quyền
+// ══════════════════════════════════════════════════════════════
+
+// Định nghĩa 7 bước
+var LOAN_STEPS = [
+  { key: 'tiep_nhan',       label: 'Tiếp nhận hồ sơ',        roles: ['cb','ql','admin'],            step: 1 },
+  { key: 'tham_dinh',       label: 'Thẩm định TSĐB',          roles: ['qlrr','admin'],               step: 2 },
+  { key: 'trinh_duyet',     label: 'Trình duyệt hồ sơ',       roles: ['cb','ql','qlrr','admin'],     step: 3, dual: true },
+  { key: 'ky_hop_dong',     label: 'Ký HS TD & TSĐB',         roles: ['ls','admin'],                 step: 4 },
+  { key: 'hoan_thien_tsdb', label: 'Hoàn thiện TSĐB',         roles: ['ls','admin'],                 step: 5 },
+  { key: 'giai_ngan',       label: 'Giải ngân',               roles: ['qttd','admin'],               step: 6 },
+  { key: 'luu_ho_so',       label: 'Lưu hồ sơ',              roles: ['qttd','admin'],               step: 7 }
+];
+
+// Màu badge theo bước
+var STEP_COLOR = {
+  tiep_nhan:       '#0ea5e9', tham_dinh:       '#f59e0b',
+  trinh_duyet:     '#8b5cf6', ky_hop_dong:     '#10b981',
+  hoan_thien_tsdb: '#14b8a6', giai_ngan:       '#f97316',
+  luu_ho_so:       '#22c55e'
+};
+
+// Lấy thông tin bước hiện tại
+function getLoanStep(statusKey) {
+  return LOAN_STEPS.find(function(s){ return s.key === statusKey; }) || null;
+}
+
+// Lấy bước tiếp theo
+function getNextStep(statusKey) {
+  var idx = LOAN_STEPS.findIndex(function(s){ return s.key === statusKey; });
+  if (idx < 0 || idx >= LOAN_STEPS.length - 1) return null;
+  return LOAN_STEPS[idx + 1];
+}
+
+// Kiểm tra user có quyền tại bước này không
+function canActOnStep(stepKey) {
+  var u = window.currentUser;
+  if (!u) return false;
+  var step = getLoanStep(stepKey);
+  if (!step) return false;
+  return step.roles.indexOf(u.role) >= 0;
+}
+
+// Render thanh tiến trình 7 bước
+function renderLoanProgress(app) {
+  var curKey = app.status;
+  var curIdx = LOAN_STEPS.findIndex(function(s){ return s.key === curKey; });
+  var html = '<div class="wf-progress">';
+  LOAN_STEPS.forEach(function(s, i) {
+    var cls = i < curIdx ? 'done' : (i === curIdx ? 'active' : 'pending');
+    html += '<div class="wf-step wf-step-'+cls+'" title="'+s.label+'">';
+    html += '<div class="wf-step-num">' + (i < curIdx ? '✓' : (i + 1)) + '</div>';
+    html += '<div class="wf-step-lbl">' + s.label + '</div>';
+    html += '</div>';
+    if (i < LOAN_STEPS.length - 1) html += '<div class="wf-arrow wf-arrow-'+cls+'">›</div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+// Render panel workflow trong modal
+async function renderWorkflowPanel(app) {
+  var container = document.getElementById('loan-mp-workflow');
+  if (!container) return;
+  container.innerHTML = '<div style="color:var(--txt3);padding:20px">Đang tải...</div>';
+
+  try {
+    var { data: wfRows } = await window.supabase
+      .from('loan_workflow')
+      .select('*')
+      .eq('application_id', app.id)
+      .order('created_at', { ascending: true });
+    wfRows = wfRows || [];
+
+    var u = window.currentUser;
+    var curKey  = app.status;
+    var curStep = getLoanStep(curKey);
+    var nextStep = getNextStep(curKey);
+    var isDone  = (curKey === 'luu_ho_so' && app.completed_at) || false;
+
+    // ── Thanh tiến trình ──
+    var html = renderLoanProgress(app);
+
+    // ── Lịch sử xử lý ──
+    html += '<div class="wf-history">';
+    html += '<div class="wf-hist-title">📋 Lịch sử xử lý</div>';
+    if (!wfRows.length) {
+      html += '<div class="wf-hist-empty">Chưa có thao tác nào</div>';
+    } else {
+      wfRows.forEach(function(r) {
+        var stepLbl = (getLoanStep(r.buoc_xu_ly)||{label:r.buoc_xu_ly||'—'}).label;
+        var dt = r.created_at ? new Date(r.created_at).toLocaleString('vi-VN') : '—';
+        var approved = r.approved;
+        var icon = approved ? '✅' : (approved === false ? '❌' : '📝');
+        html += '<div class="wf-hist-row">';
+        html += '<span class="wf-hist-icon">'+icon+'</span>';
+        html += '<div class="wf-hist-body">';
+        html += '<span class="wf-hist-step">'+stepLbl+'</span>';
+        html += '<span class="wf-hist-who">'+(r.nguoi_xu_ly||'—')+'</span>';
+        html += '<span class="wf-hist-time">'+dt+'</span>';
+        if (r.ghi_chu) html += '<div class="wf-hist-note">'+esc(r.ghi_chu)+'</div>';
+        html += '</div></div>';
+      });
+    }
+    html += '</div>';
+
+    // ── Bước 3 dual-approval: hiển thị ai đã duyệt ──
+    if (curKey === 'trinh_duyet') {
+      var qlkhDone = wfRows.some(function(r){ return r.buoc_xu_ly==='trinh_duyet' && r.approved===true && (r.role_group==='cb_qlkh'); });
+      var rrDone   = wfRows.some(function(r){ return r.buoc_xu_ly==='trinh_duyet' && r.approved===true && (r.role_group==='qlrr'); });
+      html += '<div class="wf-dual-box">';
+      html += '<div class="wf-dual-title">Bước 3 cần xác nhận từ 2 bên:</div>';
+      html += '<div class="wf-dual-row"><span class="wf-dual-dot '+(qlkhDone?'done':'')+'"></span> CB QLKH: '+(qlkhDone?'<b>Đã duyệt ✅</b>':'Chờ duyệt')+'</div>';
+      html += '<div class="wf-dual-row"><span class="wf-dual-dot '+(rrDone?'done':'')+'"></span> QLRR: '+(rrDone?'<b>Đã duyệt ✅</b>':'Chờ duyệt')+'</div>';
+      html += '</div>';
+    }
+
+    // ── Nút hành động ──
+    if (!isDone && curStep && canActOnStep(curKey)) {
+      var myRoleGroup = '';
+      if (u.role === 'qlrr') myRoleGroup = 'qlrr';
+      else if (u.role === 'cb' || u.role === 'ql') myRoleGroup = 'cb_qlkh';
+      else if (u.role === 'admin') myRoleGroup = 'admin';
+      else myRoleGroup = u.role;
+
+      // Bước 3: kiểm tra user đã duyệt chưa
+      var alreadyApproved = false;
+      if (curKey === 'trinh_duyet') {
+        alreadyApproved = wfRows.some(function(r){
+          return r.buoc_xu_ly==='trinh_duyet' && r.approved===true && r.role_group===myRoleGroup;
+        });
+      }
+
+      html += '<div class="wf-action-box" id="wf-action-box">';
+      if (alreadyApproved) {
+        html += '<div class="wf-already">✅ Bạn đã xác nhận bước này. Chờ bên còn lại.</div>';
+      } else {
+        html += '<div class="wf-action-title">🔄 Hành động tại bước: <b>'+curStep.label+'</b></div>';
+        html += '<textarea id="wf-ghi-chu" class="wf-textarea" placeholder="Ghi chú (tuỳ chọn)..."></textarea>';
+        html += '<div class="wf-btn-row">';
+        html += '<button class="btn btn-green wf-btn" onclick="loanStepApprove(\''+app.id+'\',\''+curKey+'\',\''+myRoleGroup+'\',true)">✅ Xác nhận / Chuyển bước</button>';
+        html += '<button class="btn btn-red wf-btn" onclick="loanStepApprove(\''+app.id+'\',\''+curKey+'\',\''+myRoleGroup+'\',false)">❌ Từ chối hồ sơ</button>';
+        html += '</div>';
+      }
+      html += '</div>';
+    } else if (isDone) {
+      html += '<div class="wf-done-banner">🎉 Hồ sơ đã hoàn thành toàn bộ quy trình!</div>';
+    } else if (curStep && !canActOnStep(curKey)) {
+      html += '<div class="wf-watch-note">👁 Bạn đang theo dõi hồ sơ — bước này do <b>'+(curStep ? curStep.roles.join(', ') : '—')+'</b> xử lý.</div>';
+    }
+
+    container.innerHTML = html;
+  } catch(e) {
+    container.innerHTML = '<div style="color:red;padding:16px">Lỗi tải workflow: '+e.message+'</div>';
+  }
+}
+
+// Xử lý duyệt / từ chối tại một bước
+async function loanStepApprove(appId, stepKey, roleGroup, approved) {
+  var u = window.currentUser;
+  if (!u) return;
+  var ghiChuEl = document.getElementById('wf-ghi-chu');
+  var ghiChu = ghiChuEl ? ghiChuEl.value.trim() : '';
+
+  try {
+    // Ghi log workflow
+    await window.supabase.from('loan_workflow').insert({
+      application_id: appId,
+      buoc_xu_ly:    stepKey,
+      role_group:    roleGroup,
+      nguoi_xu_ly:   u.name || u.login,
+      approved:      approved,
+      ghi_chu:       ghiChu || null
+    });
+
+    if (!approved) {
+      // Từ chối → cập nhật status = tu_choi
+      await window.supabase.from('loan_applications').update({ status: 'tu_choi', updated_at: new Date().toISOString() }).eq('id', appId);
+      showNotif('❌ Hồ sơ đã bị từ chối');
+      await loadLoanApps();
+      openLoanModal(appId);
+      return;
+    }
+
+    // Bước 3 (dual): kiểm tra cả 2 đã duyệt chưa
+    if (stepKey === 'trinh_duyet') {
+      var { data: wfRows } = await window.supabase.from('loan_workflow')
+        .select('role_group,approved').eq('application_id', appId).eq('buoc_xu_ly', 'trinh_duyet');
+      wfRows = wfRows || [];
+      var qlkhOk = wfRows.some(function(r){ return r.role_group==='cb_qlkh' && r.approved===true; });
+      var rrOk   = wfRows.some(function(r){ return r.role_group==='qlrr'    && r.approved===true; });
+      var adminOk= wfRows.some(function(r){ return r.role_group==='admin'   && r.approved===true; });
+      var bothOk = (qlkhOk && rrOk) || adminOk;
+      if (!bothOk) {
+        showNotif('✅ Đã xác nhận — chờ bên còn lại duyệt');
+        await loadLoanApps();
+        openLoanModal(appId);
+        return;
+      }
+    }
+
+    // Chuyển sang bước tiếp theo
+    var nextStep = getNextStep(stepKey);
+    var newStatus = nextStep ? nextStep.key : stepKey;
+    var extra = {};
+    if (newStatus === 'luu_ho_so') extra.completed_at = new Date().toISOString();
+    await window.supabase.from('loan_applications').update(Object.assign({ status: newStatus, updated_at: new Date().toISOString() }, extra)).eq('id', appId);
+
+    var nextLbl = nextStep ? nextStep.label : 'Hoàn thành';
+    showNotif('✅ Chuyển sang: ' + nextLbl);
+    await loadLoanApps();
+    openLoanModal(appId);
+
+  } catch(e) {
+    showNotif('❌ Lỗi: ' + (e.message || e), 'err');
   }
 }
 

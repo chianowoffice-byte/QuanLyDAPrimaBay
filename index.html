@@ -211,6 +211,47 @@
 .loan-mtab { padding: 10px 16px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: none; color: var(--txt2); border-bottom: 3px solid transparent; transition: all .15s; font-family: inherit; }
 .loan-mtab:hover { color: var(--txt); background: var(--surf2); }
 .loan-mtab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+/* ── Workflow progress bar ── */
+.wf-progress{display:flex;align-items:flex-start;padding:16px 0 8px;overflow-x:auto;gap:0}
+.wf-step{display:flex;flex-direction:column;align-items:center;min-width:88px;text-align:center}
+.wf-step-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-bottom:4px}
+.wf-step-done .wf-step-num{background:#22c55e;color:#fff}
+.wf-step-active .wf-step-num{background:var(--blue);color:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.2)}
+.wf-step-pending .wf-step-num{background:var(--surf2);color:var(--txt3);border:1.5px solid var(--bdr)}
+.wf-step-lbl{font-size:10px;color:var(--txt3);line-height:1.3;max-width:80px}
+.wf-step-active .wf-step-lbl{color:var(--blue);font-weight:600}
+.wf-step-done .wf-step-lbl{color:#16a34a}
+.wf-arrow{font-size:18px;line-height:28px;padding:0 2px;margin-top:0;color:var(--bdr);flex-shrink:0}
+.wf-arrow-done{color:#22c55e}
+.wf-arrow-active{color:var(--blue)}
+/* ── Workflow history ── */
+.wf-history{margin:12px 0;border:1px solid var(--bdr);border-radius:8px;overflow:hidden}
+.wf-hist-title{padding:8px 14px;font-size:12px;font-weight:700;background:var(--surf2);color:var(--txt3);text-transform:uppercase;letter-spacing:.5px}
+.wf-hist-empty{padding:12px 14px;font-size:13px;color:var(--txt3)}
+.wf-hist-row{display:flex;gap:10px;padding:10px 14px;border-top:1px solid var(--bdr);align-items:flex-start}
+.wf-hist-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.wf-hist-body{display:flex;flex-direction:column;gap:2px;flex:1}
+.wf-hist-step{font-size:13px;font-weight:600;color:var(--txt)}
+.wf-hist-who{font-size:12px;color:var(--blue)}
+.wf-hist-time{font-size:11px;color:var(--txt3)}
+.wf-hist-note{font-size:12px;color:var(--txt2);background:var(--surf2);padding:4px 8px;border-radius:4px;margin-top:4px}
+/* ── Dual approval ── */
+.wf-dual-box{background:var(--surf2);border:1px solid var(--bdr);border-radius:8px;padding:12px 14px;margin:10px 0}
+.wf-dual-title{font-size:12px;font-weight:700;color:var(--txt3);margin-bottom:8px;text-transform:uppercase}
+.wf-dual-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt);padding:3px 0}
+.wf-dual-dot{width:10px;height:10px;border-radius:50%;background:var(--bdr);flex-shrink:0}
+.wf-dual-dot.done{background:#22c55e}
+/* ── Action box ── */
+.wf-action-box{background:linear-gradient(135deg,rgba(37,99,235,.04),rgba(16,185,129,.04));border:1.5px solid var(--blue);border-radius:10px;padding:14px 16px;margin-top:12px}
+.wf-action-title{font-size:13px;font-weight:600;color:var(--blue);margin-bottom:10px}
+.wf-textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--bdr);border-radius:6px;font-size:13px;background:var(--bg);color:var(--txt);resize:vertical;min-height:60px;margin-bottom:10px;font-family:inherit}
+.wf-btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.wf-btn{padding:8px 16px;border-radius:6px;font-size:13px;font-weight:600;border:none;cursor:pointer}
+.btn-green{background:#16a34a;color:#fff}.btn-green:hover{background:#15803d}
+.btn-red{background:#dc2626;color:#fff}.btn-red:hover{background:#b91c1c}
+.wf-already{font-size:13px;color:#16a34a;padding:8px 0}
+.wf-watch-note{background:var(--surf2);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--txt2);margin-top:12px}
+.wf-done-banner{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #22c55e;border-radius:10px;padding:14px 16px;text-align:center;font-weight:600;color:#16a34a;font-size:14px;margin-top:12px}
 .loan-mpanel { display: none; }
 .loan-mpanel.active { display: block; }
 .info-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--bdr); font-size: 13px; }
