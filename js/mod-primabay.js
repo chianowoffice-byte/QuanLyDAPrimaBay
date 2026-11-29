@@ -460,7 +460,7 @@ async function doExportContracts(){
         var dd=buildDocData(h);
         var fn=(h.maCanHo?h.maCanHo+'_':'')+(h.tenKH||'KH').replace(/\s+/g,'_')+'_'+(h.cccd||'');
         for(var j=0;j<selectedBM.length;j++){
-          try{var ab=await fillTemplate(selectedBM[j].key,dd);zip.file(fn+'/'+BM_FILES[selectedBM[j].key].name+'.docx',ab);}
+          try{var ab=await fillTemplate(selectedBM[j].key,dd);zip.file(fn+'/'+fn+'_'+BM_FILES[selectedBM[j].key].name+'.docx',ab);}
           catch(e){console.error(e);}
         }
       }
