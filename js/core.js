@@ -42,6 +42,7 @@ window.onerror = function(msg,src,line,col,err){
 var SUPABASE_URL = 'https://oodeswfnxnqabjbmecmi.supabase.co';
 var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9vZGVzd2ZueG5xYWJqYm1lY21pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzOTc1MTIsImV4cCI6MjA5Nzk3MzUxMn0.FY8ld0DW0ccnAmpfZ8cUwE2jnt8LI8teZXLBFQJNfos';
 var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.supabase = sb; // expose for mod-loan.js
 
 // ══════════════════════════════════════════════════
 // SUPABASE AUTH + DATA HELPERS
@@ -136,6 +137,7 @@ var actLog = JSON.parse(localStorage.getItem('pb5_log') || '[]');
 var SUPABASE_URL = 'https://oodeswfnxnqabjbmecmi.supabase.co';
 var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9vZGVzd2ZueG5xYWJqYm1lY21pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzOTc1MTIsImV4cCI6MjA5Nzk3MzUxMn0.FY8ld0DW0ccnAmpfZ8cUwE2jnt8LI8teZXLBFQJNfos';
 var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+window.supabase = sb; // expose for mod-loan.js
 
 // ══════════════════════════════════════════════════
 // SUPABASE AUTH + DATA HELPERS

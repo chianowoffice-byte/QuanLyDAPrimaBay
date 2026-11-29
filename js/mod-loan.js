@@ -3327,9 +3327,9 @@ async function _loadLoanModalDetail(appId) {
   try {
     // Load collaterals, documents, workflow in parallel
     var [tsRes, docRes, wfRes] = await Promise.all([
-      window.supabase.from('loan_collaterals').select('*').eq('application_id', appId),
-      window.supabase.from('loan_documents').select('*').eq('application_id', appId).order('uploaded_at', {ascending:false}),
-      window.supabase.from('loan_workflow').select('*').eq('application_id', appId).order('created_at', {ascending:false})
+      window.supabase.from('loan_collaterals').select('*').eq('loan_id', appId),
+      window.supabase.from('loan_documents').select('*').eq('loan_id', appId).order('uploaded_at', {ascending:false}),
+      window.supabase.from('loan_workflow').select('*').eq('loan_id', appId).order('thoi_gian', {ascending:false})
     ]);
 
     // TSĐB
