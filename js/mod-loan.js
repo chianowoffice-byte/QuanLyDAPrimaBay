@@ -3282,6 +3282,9 @@ async function openLoanModal(id) {
   // Load detail tables async
   _loadLoanModalDetail(id);
 
+  // Lưu app hiện tại để nút Huỷ trong trả lại bước có thể re-render
+  window._loanModalApp = a;
+
   // Render workflow panel (phân quyền 7 bước)
   if (typeof renderWorkflowPanel === 'function') renderWorkflowPanel(a);
 }
@@ -3579,6 +3582,13 @@ function getNextStep(statusKey) {
   return LOAN_STEPS[idx + 1];
 }
 
+// Lấy bước trước
+function getPrevStep(statusKey) {
+  var idx = LOAN_STEPS.findIndex(function(s){ return s.key === statusKey; });
+  if (idx <= 0) return null;
+  return LOAN_STEPS[idx - 1];
+}
+
 // Kiểm tra user có quyền tại bước này không
 function canActOnStep(stepKey) {
   var u = window.currentUser;
@@ -3686,6 +3696,10 @@ async function renderWorkflowPanel(app) {
         html += '<textarea id="wf-ghi-chu" class="wf-textarea" placeholder="Ghi chú (tuỳ chọn)..."></textarea>';
         html += '<div class="wf-btn-row">';
         html += '<button class="btn btn-green wf-btn" onclick="loanStepApprove(\''+app.id+'\',\''+curKey+'\',\''+myRoleGroup+'\',true)">✅ Xác nhận / Chuyển bước</button>';
+        var prevStep = getPrevStep(curKey);
+        if (prevStep) {
+          html += '<button class="btn btn-orange wf-btn" onclick="loanStepReturn(\''+app.id+'\',\''+curKey+'\',\''+myRoleGroup+'\',\''+prevStep.key+'\',\''+esc(prevStep.label)+'\')">↩ Trả lại: '+prevStep.label+'</button>';
+        }
         html += '<button class="btn btn-red wf-btn" onclick="loanStepApprove(\''+app.id+'\',\''+curKey+'\',\''+myRoleGroup+'\',false)">❌ Từ chối hồ sơ</button>';
         html += '</div>';
       }
@@ -3768,6 +3782,64 @@ async function loanStepApprove(appId, stepKey, roleGroup, approved) {
   }
 }
 
+
+// ── Trả lại bước trước ───────────────────────────
+function loanStepReturn(appId, curKey, roleGroup, prevKey, prevLabel) {
+  // Hiện modal inline để nhập lý do (bắt buộc)
+  var box = document.getElementById('wf-action-box');
+  if (!box) return;
+
+  var curStepLbl = (getLoanStep(curKey)||{label:curKey}).label;
+  box.innerHTML =
+    '<div class="wf-return-box">' +
+    '<div class="wf-action-title">↩ Trả lại: <b>' + esc(prevLabel) + '</b></div>' +
+    '<div class="wf-return-hint">Vui lòng nhập lý do trả lại hồ sơ về bước <b>' + esc(prevLabel) + '</b></div>' +
+    '<textarea id="wf-return-ly-do" class="wf-textarea" placeholder="Lý do trả lại (bắt buộc)..." rows="3" style="border-color:#f97316"></textarea>' +
+    '<div class="wf-btn-row">' +
+    '<button class="btn btn-orange wf-btn" onclick="loanStepReturnConfirm(\'' + appId + '\',\'' + curKey + '\',\'' + roleGroup + '\',\'' + prevKey + '\',\'' + esc(prevLabel) + '\')">↩ Xác nhận trả lại</button>' +
+    '<button class="btn wf-btn" style="background:var(--bg2);color:var(--txt)" onclick="renderWorkflowPanel(window._loanModalApp)">✕ Huỷ</button>' +
+    '</div>' +
+    '</div>';
+}
+
+async function loanStepReturnConfirm(appId, curKey, roleGroup, prevKey, prevLabel) {
+  var u = window.currentUser;
+  if (!u) return;
+  var lyDoEl = document.getElementById('wf-return-ly-do');
+  var lyDo = lyDoEl ? lyDoEl.value.trim() : '';
+  if (!lyDo) {
+    lyDoEl && (lyDoEl.style.borderColor = 'red');
+    showNotif('⚠️ Vui lòng nhập lý do trả lại!', 'warn');
+    return;
+  }
+
+  try {
+    var curStepObj = getLoanStep(curKey);
+    // Ghi log workflow: trả lại (approved = null, den_trang_thai = prevKey)
+    await window.supabase.from('loan_workflow').insert({
+      loan_id:        appId,
+      buoc:           curStepObj ? curStepObj.step : null,
+      tu_trang_thai:  curKey,
+      den_trang_thai: prevKey,
+      role_group:     roleGroup,
+      nguoi_xu_ly:    null,
+      approved:       null,
+      y_kien:         '↩ Trả lại bước "' + prevLabel + '": ' + lyDo,
+      thoi_gian:      new Date().toISOString()
+    });
+
+    // Cập nhật status hồ sơ về bước trước
+    await window.supabase.from('loan_applications')
+      .update({ status: prevKey, updated_at: new Date().toISOString() })
+      .eq('id', appId);
+
+    showNotif('↩ Đã trả lại hồ sơ về bước: ' + prevLabel);
+    await loadLoanApps();
+    openLoanModal(appId);
+  } catch(e) {
+    showNotif('❌ Lỗi: ' + (e.message || e), 'err');
+  }
+}
 
 // ── Sidebar filter theo bước ─────────────────────
 var _loanSbActive = '';
