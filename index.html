@@ -254,6 +254,27 @@
 .wf-done-banner{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #22c55e;border-radius:10px;padding:14px 16px;text-align:center;font-weight:600;color:#16a34a;font-size:14px;margin-top:12px}
 /* sidebar step dot */
 .loan-sb-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;flex-shrink:0;vertical-align:middle}
+/* ── Loan card list ── */
+.loan-card{background:var(--bg);border:1px solid var(--bdr);border-radius:12px;padding:16px 18px;cursor:pointer;transition:box-shadow .15s,border-color .15s;position:relative}
+.loan-card:hover{border-color:var(--blue);box-shadow:0 2px 12px rgba(37,99,235,.1)}
+.loan-card-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.loan-card-av{width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0}
+.loan-card-info{flex:1;min-width:0}
+.loan-card-name{font-size:15px;font-weight:700;color:var(--txt);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loan-card-meta{font-size:12px;color:var(--txt3);display:flex;gap:12px;flex-wrap:wrap}
+.loan-card-right{text-align:right;flex-shrink:0}
+.loan-card-amt{font-size:15px;font-weight:700;color:var(--blue)}
+.loan-card-status{margin-top:4px}
+/* progress bar 7 bước */
+.lc-prog{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+.lc-seg{height:5px;border-radius:3px;background:var(--surf2)}
+.lc-seg-done{background:#22c55e}
+.lc-seg-active{background:var(--blue)}
+.lc-seg-reject{background:#ef4444}
+.lc-labels{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:3px}
+.lc-lbl{font-size:9px;color:var(--txt3);text-align:center;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lc-lbl-active{color:var(--blue);font-weight:700}
+.lc-lbl-done{color:#16a34a}
 .loan-mpanel { display: none; }
 .loan-mpanel.active { display: block; }
 .info-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--bdr); font-size: 13px; }
@@ -423,51 +444,31 @@
 
         <!-- PAGE: Danh sách -->
         <div class="proj-page" id="loan-page-list">
-          <div class="p-topbar">
+          <!-- Topbar -->
+          <div class="p-topbar" style="flex-wrap:wrap;gap:8px">
             <div class="p-title">📋 Danh Sách Hồ Sơ Vay</div>
-            <button class="btn btn-primary" id="loan-btn-new" onclick="openNewLoanModal()" style="display:none">➕ Tạo hồ sơ</button>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto">
+              <input class="f-inp" id="loan-q" placeholder="🔍 Tên KH, mã HS, CCCD..." oninput="renderLoanTable()" style="width:220px">
+              <select class="f-sel" id="loan-f-status" onchange="renderLoanTable()" style="width:160px">
+                <option value="">Tất cả bước</option>
+                <option value="tiep_nhan">Tiếp nhận</option>
+                <option value="tham_dinh">Thẩm định TSĐB</option>
+                <option value="trinh_duyet">Trình duyệt</option>
+                <option value="ky_hop_dong">Ký HS TD &amp; TSĐB</option>
+                <option value="hoan_thien_tsdb">Hoàn thiện TSĐB</option>
+                <option value="giai_ngan">Giải ngân</option>
+                <option value="luu_ho_so">Lưu hồ sơ</option>
+                <option value="tu_choi">Từ chối</option>
+              </select>
+              <select class="f-sel" id="loan-f-cb" onchange="renderLoanTable()" style="display:none">
+                <option value="">Tất cả CB</option>
+              </select>
+              <button class="btn btn-primary" id="loan-btn-new" onclick="openNewLoanModal()" style="display:none">➕ Tạo mới</button>
+            </div>
           </div>
-          <div class="filter-bar" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">
-            <input class="f-inp" id="loan-q" placeholder="🔍 Tìm mã HS, tên KH..." oninput="renderLoanTable()" style="width:200px">
-            <select class="f-sel" id="loan-f-status" onchange="renderLoanTable()">
-              <option value="">Tất cả trạng thái</option>
-              <option value="tiep_nhan">Tiếp nhận</option>
-              <option value="tham_dinh">Thẩm định</option>
-              <option value="trinh_duyet">Trình duyệt</option>
-              <option value="ky_hop_dong">Ký hợp đồng</option>
-              <option value="hoan_thien_tsdb">Hoàn thiện TSĐB</option>
-              <option value="giai_ngan">Giải ngân</option>
-              <option value="hoan_thanh">Hoàn thành</option>
-              <option value="tu_choi">Từ chối</option>
-              <option value="tam_dung">Tạm dừng</option>
-            </select>
-            <select class="f-sel" id="loan-f-type" onchange="renderLoanTable()">
-              <option value="">Tất cả loại</option>
-              <option value="bds_du_an">BĐS dự án</option>
-              <option value="tieu_dung">Tiêu dùng</option>
-            </select>
-            <select class="f-sel" id="loan-f-cb" onchange="renderLoanTable()" style="display:none">
-              <option value="">Tất cả CB</option>
-            </select>
-          </div>
-          <div class="tbl-wrap">
-            <table class="data-tbl">
-              <thead>
-                <tr>
-                  <th>Mã HS</th>
-                  <th>Khách hàng</th>
-                  <th>Loại vay</th>
-                  <th>Số tiền vay</th>
-                  <th>Trạng thái</th>
-                  <th>Cán bộ QLKH</th>
-                  <th>Ngày tiếp nhận</th>
-                  <th style="text-align:center">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="loan-tbody">
-                <tr><td colspan="8"><div class="empty-st">⏳<br>Đang tải...</div></td></tr>
-              </tbody>
-            </table>
+          <!-- Card list -->
+          <div id="loan-card-list" style="display:flex;flex-direction:column;gap:10px;padding:4px 0">
+            <div class="empty-st">⏳<br>Đang tải...</div>
           </div>
         </div>
 

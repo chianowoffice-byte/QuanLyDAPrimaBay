@@ -3146,52 +3146,90 @@ async function renderLoanDash() {
 
 // ── TABLE ────────────────────────────────────────
 async function renderLoanTable() {
-  var tbody = document.getElementById('loan-tbody');
-  if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="8"><div class="empty-st">⏳<br>Đang tải...</div></td></tr>';
+  var container = document.getElementById('loan-card-list');
+  if (!container) return;
+  container.innerHTML = '<div class="empty-st">⏳<br>Đang tải...</div>';
 
   if (!_loanApps.length) await loadLoanApps();
 
-  var q      = ((document.getElementById('loan-q')||{}).value||'').trim().toLowerCase();
-  var stF    = ((document.getElementById('loan-f-status')||{}).value||'');
-  var typeF  = ((document.getElementById('loan-f-type')||{}).value||'');
-  var cbF    = ((document.getElementById('loan-f-cb')||{}).value||'');
+  var q   = ((document.getElementById('loan-q')||{}).value||'').trim().toLowerCase();
+  var stF = ((document.getElementById('loan-f-status')||{}).value||'');
+  var cbF = ((document.getElementById('loan-f-cb')||{}).value||'');
 
   var list = _loanApps.filter(function(a){
     var kh = (a.loan_customers && a.loan_customers[0]) || {};
     if (q) {
-      var hay = (a.ma_hs||'').toLowerCase() + ' ' + (kh.ho_ten||'').toLowerCase() + ' ' + (kh.cmnd_cccd||'').toLowerCase();
+      var hay = (a.ma_hs||'').toLowerCase()+' '+(kh.ho_ten||'').toLowerCase()+' '+(kh.cmnd_cccd||'').toLowerCase()+' '+(a.so_tien_vay||'').toString();
       if (hay.indexOf(q) < 0) return false;
     }
-    if (stF   && a.status    !== stF)   return false;
-    if (typeF && a.loai_vay  !== typeF) return false;
-    if (cbF   && a.created_by !== cbF) return false;
+    if (stF && a.status !== stF) return false;
+    if (cbF && a.created_by !== cbF) return false;
     return true;
   });
 
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-st">📭<br>Không tìm thấy hồ sơ nào</div></td></tr>';
+    container.innerHTML = '<div class="empty-st">📭<br>Không tìm thấy hồ sơ nào</div>';
     return;
   }
+
+  // Các bước để render progress bar
+  var STEPS7 = ['tiep_nhan','tham_dinh','trinh_duyet','ky_hop_dong','hoan_thien_tsdb','giai_ngan','luu_ho_so'];
+  var STEP7_LBL = ['Tiếp nhận','Thẩm định','Trình duyệt','Ký HS','TSBD','Giải ngân','Lưu HS'];
+  var STEP_CLR  = {'tiep_nhan':'#0ea5e9','tham_dinh':'#f59e0b','trinh_duyet':'#8b5cf6','ky_hop_dong':'#10b981','hoan_thien_tsdb':'#14b8a6','giai_ngan':'#f97316','luu_ho_so':'#22c55e','tu_choi':'#ef4444'};
 
   var html = '';
   list.forEach(function(a){
     var kh = (a.loan_customers && a.loan_customers[0]) || {};
-    // Find CB name
+    var name = kh.ho_ten || '—';
+    var initials = name.trim().split(/\s+/).slice(-2).map(function(w){ return w[0]||''; }).join('').toUpperCase() || 'HS';
     var cbUser = (window.users||[]).find(function(u){ return u.id === a.created_by; });
-    var cbName = cbUser ? cbUser.name : (a.created_by ? '—' : 'Hệ thống');
-    html += '<tr>';
-    html += '<td style="font-weight:700;color:var(--blue);cursor:pointer" onclick="openLoanModal(\''+esc(a.id)+'\')">'+esc(a.ma_hs)+'</td>';
-    html += '<td><div style="font-weight:600">'+esc(kh.ho_ten||'—')+'</div><div style="font-size:11px;color:var(--txt3)">'+esc(kh.cmnd_cccd||'')+'</div></td>';
-    html += '<td><span style="font-size:12px;background:var(--surf2);padding:2px 7px;border-radius:4px">'+esc(LOAN_TYPE_LBL[a.loai_vay]||a.loai_vay||'—')+'</span></td>';
-    html += '<td style="font-weight:600;color:var(--blue)">'+esc(fmtMoney(a.so_tien_vay))+'</td>';
-    html += '<td>'+loanStatusBadge(a.status)+'</td>';
-    html += '<td style="font-size:12px">'+esc(cbName)+'</td>';
-    html += '<td style="font-size:12px;color:var(--txt3)">'+esc(a.ngay_tiep_nhan ? new Date(a.ngay_tiep_nhan).toLocaleDateString('vi-VN') : '—')+'</td>';
-    html += '<td style="text-align:center"><button class="btn btn-sm" onclick="openLoanModal(\''+esc(a.id)+'\')">Xem</button></td>';
-    html += '</tr>';
+    var cbName = cbUser ? cbUser.name : '—';
+    var st = a.status || 'tiep_nhan';
+    var rejected = (st === 'tu_choi');
+    var curIdx = STEPS7.indexOf(st);
+
+    // Progress segments
+    var segs = '', lbls = '';
+    STEPS7.forEach(function(sk, si){
+      var segCls = rejected ? 'lc-seg lc-seg-reject' : (si < curIdx ? 'lc-seg lc-seg-done' : (si === curIdx ? 'lc-seg lc-seg-active' : 'lc-seg'));
+      var color  = rejected ? '#ef4444' : (si <= curIdx ? (STEP_CLR[sk]||'var(--blue)') : '');
+      var style  = color ? ' style="background:'+color+'"' : '';
+      segs += '<div class="'+segCls+'"'+style+'></div>';
+      var lblCls = rejected ? '' : (si < curIdx ? 'lc-lbl lc-lbl-done' : (si === curIdx ? 'lc-lbl lc-lbl-active' : 'lc-lbl'));
+      lbls += '<div class="'+lblCls+'">'+STEP7_LBL[si]+'</div>';
+    });
+
+    // Status badge
+    var badgeColor = STEP_CLR[st] || '#6b7280';
+    var badgeLbl   = (typeof LOAN_STATUS_LBL !== 'undefined' ? LOAN_STATUS_LBL[st] : null) || st;
+    var badge = '<span style="display:inline-flex;align-items:center;gap:5px;background:'+badgeColor+'22;color:'+badgeColor+';border:1px solid '+badgeColor+'44;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600"><span style="width:7px;height:7px;border-radius:50%;background:'+badgeColor+';display:inline-block"></span>'+esc(badgeLbl)+'</span>';
+
+    html += '<div class="loan-card" onclick="openLoanModal(\''+esc(a.id)+'\')">';
+    html += '<div class="loan-card-top">';
+    // Avatar
+    html += '<div class="loan-card-av" style="background:'+badgeColor+'">'+esc(initials)+'</div>';
+    // Info
+    html += '<div class="loan-card-info">';
+    html += '<div class="loan-card-name">'+esc(name)+'</div>';
+    html += '<div class="loan-card-meta">';
+    html += '<span>📋 '+esc(a.ma_hs||'—')+'</span>';
+    if (kh.cmnd_cccd) html += '<span>🪪 '+esc(kh.cmnd_cccd)+'</span>';
+    html += '<span>👤 CB: '+esc(cbName)+'</span>';
+    if (a.ngay_tiep_nhan) html += '<span>📅 '+new Date(a.ngay_tiep_nhan).toLocaleDateString("vi-VN")+'</span>';
+    html += '</div>';
+    html += '</div>';
+    // Right
+    html += '<div class="loan-card-right">';
+    html += '<div class="loan-card-amt">'+(a.so_tien_vay ? fmtMoney(a.so_tien_vay) : '—')+'</div>';
+    html += '<div class="loan-card-status">'+badge+'</div>';
+    html += '</div>';
+    html += '</div>';
+    // Progress bar
+    html += '<div class="lc-prog">'+segs+'</div>';
+    html += '<div class="lc-labels">'+lbls+'</div>';
+    html += '</div>'; // .loan-card
   });
-  tbody.innerHTML = html;
+  container.innerHTML = html;
 }
 
 // ── MODAL CHI TIẾT ───────────────────────────────
