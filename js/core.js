@@ -1017,7 +1017,7 @@ async function doLogin(){
     document.getElementById('login-wrap').style.display='none';
     document.getElementById('app-wrap').classList.add('show');
     applyPerms();
-    // CĐT: vào module loan; các role khác: vào Prima Bay dashboard
+    // CĐT: vào trang cdt-view (Prima Bay); các role khác: vào dashboard
     if (isCDT()) {
       if (typeof showProjPage === 'function') showProjPage('cdt-view');
     } else {
@@ -1286,6 +1286,7 @@ function applyPerms(){
   tog('pni-cdt-view', isCDT());
   // Module tabs: CĐT ẩn tab project button nhưng vẫn ở mod-project (trang cdt-view ở đó)
   tog('mtab-project', !isCDT());
+  tog('mtab-loan',    !isCDT());
   // Topbar buttons
   tog('btn-settings',   isAdmin());
   tog('btn-new-hs',   isQL() && !isCDT() && !isViewer());

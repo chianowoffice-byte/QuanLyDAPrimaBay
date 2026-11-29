@@ -1011,6 +1011,8 @@
 var _currentModule = 'project';
 
 function switchModule(mod) {
+  // CĐT không được vào tab Hồ sơ Vay
+  if (mod === 'loan' && window.currentUser && (window.currentUser.role === 'cdt' || window.currentUser.role === 'cdt_view' || window.currentUser.role === 'cdt_admin')) { mod = 'project'; }
   _currentModule = mod;
   document.getElementById('mtab-loan').classList.toggle('active', mod === 'loan');
   document.getElementById('mtab-project').classList.toggle('active', mod === 'project');
