@@ -3015,8 +3015,17 @@ var LOAN_STATUS_LBL = {
 };
 
 var LOAN_TYPE_LBL = {
-  bds_du_an: 'BĐS dự án',
-  tieu_dung:  'Tiêu dùng'
+  bds_du_an:          'BĐS dự án (Prima Bay)',
+  mua_nha:            'Mua nhà ở',
+  sua_nha:            'Sửa chữa / xây dựng nhà',
+  mua_dat:            'Mua QSD đất',
+  mua_xe:             'Mua xe ô tô',
+  kinh_doanh:         'Phục vụ kinh doanh',
+  bo_sung_von:        'Bổ sung vốn lưu động',
+  tieu_dung:          'Tiêu dùng (tín chấp)',
+  tieu_dung_the_chap: 'Tiêu dùng (thế chấp)',
+  dau_tu:             'Đầu tư / chứng khoán',
+  khac:               'Khác'
 };
 
 function loanStatusBadge(st) {
