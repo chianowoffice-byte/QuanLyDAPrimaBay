@@ -3079,7 +3079,7 @@ async function loadLoanApps() {
   try {
     var { data, error } = await window.supabase
       .from('loan_applications')
-      .select('*, loan_customers(*)')
+      .select('*, loan_customers!loan_customers_loan_id_fkey(*)')
       .order('created_at', { ascending: false });
     if (error) throw error;
     _loanApps = data || [];
@@ -3168,7 +3168,7 @@ async function renderLoanTable() {
   var list = _loanApps.filter(function(a){
     var kh = (a.loan_customers && a.loan_customers[0]) || {};
     if (q) {
-      var hay = (a.ma_hs||'').toLowerCase()+' '+(kh.ho_ten||'').toLowerCase()+' '+(kh.cmnd_cccd||'').toLowerCase()+' '+(a.so_tien_vay||'').toString();
+      var hay = (a.ma_hs||'').toLowerCase()+' '+(kh.ho_ten||'').toLowerCase()+' '+(kh.so_cmnd||'').toLowerCase()+' '+(a.so_tien_vay||'').toString();
       if (hay.indexOf(q) < 0) return false;
     }
     if (stF && a.status !== stF) return false;
@@ -3194,7 +3194,7 @@ async function renderLoanTable() {
     var cbUser = (window.users||[]).find(function(u){ return u.id === a.created_by; });
     var cbName = cbUser ? cbUser.name : '—';
     var st = a.status || 'tiep_nhan';
-    var rejected = (st === 'tu_choi');
+    var rejected = (st === 'tu_choi' || st === 'tuchoi');
     var curIdx = STEPS7.indexOf(st);
 
     // Progress segments
@@ -3505,9 +3505,10 @@ async function saveLoanApp() {
     var { error: khErr } = await window.supabase
       .from('loan_customers')
       .insert({
-        application_id: appData.id,
+        loan_id: appData.id,
+        vai_tro: 'chu_vay',
         ho_ten: ten,
-        cmnd_cccd: cmnd,
+        so_cmnd: cmnd,
         so_dien_thoai: sdt || null
       });
 
@@ -3515,12 +3516,14 @@ async function saveLoanApp() {
 
     // Ghi log bước 1: Tiếp nhận hồ sơ
     await window.supabase.from('loan_workflow').insert({
-      application_id: appData.id,
-      buoc_xu_ly:    'tiep_nhan',
-      role_group:    'cb_qlkh',
-      nguoi_xu_ly:   (window.currentUser ? window.currentUser.name : 'hệ thống'),
-      approved:      true,
-      ghi_chu:       'Tạo và tiếp nhận hồ sơ'
+      loan_id:    appData.id,
+      buoc:       1,
+      den_trang_thai: 'tiep_nhan',
+      role_group: 'cb_qlkh',
+      nguoi_xu_ly: null,
+      approved:   true,
+      y_kien:     'Tạo và tiếp nhận hồ sơ',
+      thoi_gian:  new Date().toISOString()
     });
 
     closeNewLoanModal();
@@ -3612,8 +3615,8 @@ async function renderWorkflowPanel(app) {
     var { data: wfRows } = await window.supabase
       .from('loan_workflow')
       .select('*')
-      .eq('application_id', app.id)
-      .order('created_at', { ascending: true });
+      .eq('loan_id', app.id)
+      .order('thoi_gian', { ascending: true });
     wfRows = wfRows || [];
 
     var u = window.currentUser;
@@ -3632,8 +3635,8 @@ async function renderWorkflowPanel(app) {
       html += '<div class="wf-hist-empty">Chưa có thao tác nào</div>';
     } else {
       wfRows.forEach(function(r) {
-        var stepLbl = (getLoanStep(r.buoc_xu_ly)||{label:r.buoc_xu_ly||'—'}).label;
-        var dt = r.created_at ? new Date(r.created_at).toLocaleString('vi-VN') : '—';
+        var stepLbl = (getLoanStep(r.den_trang_thai)||{label:r.den_trang_thai||'—'}).label;
+        var dt = r.thoi_gian ? new Date(r.thoi_gian).toLocaleString('vi-VN') : '—';
         var approved = r.approved;
         var icon = approved ? '✅' : (approved === false ? '❌' : '📝');
         html += '<div class="wf-hist-row">';
@@ -3642,7 +3645,7 @@ async function renderWorkflowPanel(app) {
         html += '<span class="wf-hist-step">'+stepLbl+'</span>';
         html += '<span class="wf-hist-who">'+(r.nguoi_xu_ly||'—')+'</span>';
         html += '<span class="wf-hist-time">'+dt+'</span>';
-        if (r.ghi_chu) html += '<div class="wf-hist-note">'+esc(r.ghi_chu)+'</div>';
+        if (r.y_kien) html += '<div class="wf-hist-note">'+esc(r.y_kien)+'</div>';
         html += '</div></div>';
       });
     }
@@ -3650,8 +3653,8 @@ async function renderWorkflowPanel(app) {
 
     // ── Bước 3 dual-approval: hiển thị ai đã duyệt ──
     if (curKey === 'trinh_duyet') {
-      var qlkhDone = wfRows.some(function(r){ return r.buoc_xu_ly==='trinh_duyet' && r.approved===true && (r.role_group==='cb_qlkh'); });
-      var rrDone   = wfRows.some(function(r){ return r.buoc_xu_ly==='trinh_duyet' && r.approved===true && (r.role_group==='qlrr'); });
+      var qlkhDone = wfRows.some(function(r){ return r.den_trang_thai==='trinh_duyet' && r.approved===true && (r.role_group==='cb_qlkh'); });
+      var rrDone   = wfRows.some(function(r){ return r.den_trang_thai==='trinh_duyet' && r.approved===true && (r.role_group==='qlrr'); });
       html += '<div class="wf-dual-box">';
       html += '<div class="wf-dual-title">Bước 3 cần xác nhận từ 2 bên:</div>';
       html += '<div class="wf-dual-row"><span class="wf-dual-dot '+(qlkhDone?'done':'')+'"></span> CB QLKH: '+(qlkhDone?'<b>Đã duyệt ✅</b>':'Chờ duyệt')+'</div>';
@@ -3671,7 +3674,7 @@ async function renderWorkflowPanel(app) {
       var alreadyApproved = false;
       if (curKey === 'trinh_duyet') {
         alreadyApproved = wfRows.some(function(r){
-          return r.buoc_xu_ly==='trinh_duyet' && r.approved===true && r.role_group===myRoleGroup;
+          return r.den_trang_thai==='trinh_duyet' && r.approved===true && r.role_group===myRoleGroup;
         });
       }
 
@@ -3708,18 +3711,23 @@ async function loanStepApprove(appId, stepKey, roleGroup, approved) {
 
   try {
     // Ghi log workflow
+    var curStepObj = getLoanStep(stepKey);
+    var nextStepObj = getNextStep(stepKey);
     await window.supabase.from('loan_workflow').insert({
-      application_id: appId,
-      buoc_xu_ly:    stepKey,
-      role_group:    roleGroup,
-      nguoi_xu_ly:   u.name || u.login,
-      approved:      approved,
-      ghi_chu:       ghiChu || null
+      loan_id:        appId,
+      buoc:           curStepObj ? curStepObj.step : null,
+      tu_trang_thai:  stepKey,
+      den_trang_thai: approved ? (nextStepObj ? nextStepObj.key : stepKey) : stepKey,
+      role_group:     roleGroup,
+      nguoi_xu_ly:    null,
+      approved:       approved,
+      y_kien:         ghiChu || null,
+      thoi_gian:      new Date().toISOString()
     });
 
     if (!approved) {
-      // Từ chối → cập nhật status = tu_choi
-      await window.supabase.from('loan_applications').update({ status: 'tu_choi', updated_at: new Date().toISOString() }).eq('id', appId);
+      // Từ chối → cập nhật status = tuchoi
+      await window.supabase.from('loan_applications').update({ status: 'tuchoi', updated_at: new Date().toISOString() }).eq('id', appId);
       showNotif('❌ Hồ sơ đã bị từ chối');
       await loadLoanApps();
       openLoanModal(appId);
@@ -3729,7 +3737,7 @@ async function loanStepApprove(appId, stepKey, roleGroup, approved) {
     // Bước 3 (dual): kiểm tra cả 2 đã duyệt chưa
     if (stepKey === 'trinh_duyet') {
       var { data: wfRows } = await window.supabase.from('loan_workflow')
-        .select('role_group,approved').eq('application_id', appId).eq('buoc_xu_ly', 'trinh_duyet');
+        .select('role_group,approved').eq('loan_id', appId).eq('den_trang_thai', 'trinh_duyet');
       wfRows = wfRows || [];
       var qlkhOk = wfRows.some(function(r){ return r.role_group==='cb_qlkh' && r.approved===true; });
       var rrOk   = wfRows.some(function(r){ return r.role_group==='qlrr'    && r.approved===true; });
