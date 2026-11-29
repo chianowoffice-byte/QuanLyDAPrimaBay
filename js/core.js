@@ -847,7 +847,7 @@ function todayStr(){
 }
 function getUserName(id){ var u=users.find(function(x){return x.id===id;}); return u?u.name:'—'; }
 function isAdmin(){ return currentUser && currentUser.role==='admin'; }
-function isViewer(){ return currentUser && (currentUser.role==='viewer' || currentUser.role==='qttd'); }
+function isViewer(){ return currentUser && (currentUser.role==='viewer' || currentUser.role==='qttd' || currentUser.role==='qlrr'); }
 function isQTTD(){ return currentUser && currentUser.role==='qttd'; }
 function isQL(){ return currentUser && (currentUser.role==='admin' || currentUser.role==='ql'); }
 function isCDT(){ return currentUser && (currentUser.role==='cdt'||currentUser.role==='cdt_view'||currentUser.role==='cdt_admin'); }
@@ -880,8 +880,8 @@ function sBadge(s){
   var c = SC[s] || SC.moi;
   return '<span class="badge ' + c.c + '">' + (SC_VN[s]||s) + '</span>';
 }
-var ROLE_LBL = {admin:'Admin', ql:'CB Quản lý', viewer:'Lãnh đạo / Kiểm tra', cb:'Cán bộ BIDV', cdt:'CĐT (BIM)', qttd:'QTTD'};
-var ROLE_CLS = {admin:'rb-admin', viewer:'rb-ql', ql:'rb-ql', cb:'rb-cb', cdt:'rb-cdt', qttd:'rb-ql'};
+var ROLE_LBL = {admin:'Admin', ql:'CB Quản lý', viewer:'Lãnh đạo / Kiểm tra', cb:'Cán bộ BIDV', cdt:'CĐT (BIM)', qttd:'QTTD', ls:'Hỗ trợ tín dụng (LS)', qlrr:'QLRR'};
+var ROLE_CLS = {admin:'rb-admin', viewer:'rb-ql', ql:'rb-ql', cb:'rb-cb', cdt:'rb-cdt', qttd:'rb-ql', ls:'rb-cb', qlrr:'rb-ql'};
 function rBadge(r){ return '<span class="rb ' + (ROLE_CLS[r]||'rb-cb') + '">' + (ROLE_LBL[r]||r) + '</span>'; }
 
 // ==================================================
