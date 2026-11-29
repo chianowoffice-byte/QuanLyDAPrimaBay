@@ -3074,9 +3074,8 @@ async function loadLoanApps() {
       .order('created_at', { ascending: false });
     if (error) throw error;
     _loanApps = data || [];
-    // Update badge
-    var badge = document.getElementById('loan-badge-count');
-    if (badge) badge.textContent = _loanApps.length;
+    // Update sidebar badge counts
+    if (typeof updateLoanSbCounts === 'function') updateLoanSbCounts();
     return _loanApps;
   } catch(e) {
     console.warn('loadLoanApps error', e);
@@ -3712,5 +3711,46 @@ async function loanStepApprove(appId, stepKey, roleGroup, approved) {
   } catch(e) {
     showNotif('❌ Lỗi: ' + (e.message || e), 'err');
   }
+}
+
+
+// ── Sidebar filter theo bước ─────────────────────
+var _loanSbActive = '';
+
+function loanSbFilter(statusKey) {
+  _loanSbActive = statusKey;
+
+  // Highlight sidebar item
+  var allPni = ['dash','list','tiep_nhan','tham_dinh','trinh_duyet','ky_hop_dong','hoan_thien_tsdb','giai_ngan','luu_ho_so','tu_choi'];
+  allPni.forEach(function(k){
+    var el = document.getElementById('loan-pni-' + k);
+    if (el) el.classList.remove('active');
+  });
+  if (!statusKey) {
+    var listEl = document.getElementById('loan-pni-list');
+    if (listEl) listEl.classList.add('active');
+  } else {
+    var stepEl = document.getElementById('loan-pni-' + statusKey);
+    if (stepEl) stepEl.classList.add('active');
+  }
+
+  // Set filter dropdown và re-render table
+  var sel = document.getElementById('loan-f-status');
+  if (sel) { sel.value = statusKey; }
+  renderLoanTable();
+}
+
+// Cập nhật badge count trên từng bước sidebar
+function updateLoanSbCounts() {
+  var list = _loanApps || [];
+  var steps = ['tiep_nhan','tham_dinh','trinh_duyet','ky_hop_dong','hoan_thien_tsdb','giai_ngan','luu_ho_so','tu_choi'];
+  steps.forEach(function(st) {
+    var cnt = list.filter(function(a){ return a.status === st; }).length;
+    var el = document.getElementById('loan-cnt-' + st);
+    if (el) el.textContent = cnt || '—';
+  });
+  var total = list.length;
+  var totalEl = document.getElementById('loan-badge-count');
+  if (totalEl) totalEl.textContent = total || '—';
 }
 

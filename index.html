@@ -252,6 +252,8 @@
 .wf-already{font-size:13px;color:#16a34a;padding:8px 0}
 .wf-watch-note{background:var(--surf2);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--txt2);margin-top:12px}
 .wf-done-banner{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1.5px solid #22c55e;border-radius:10px;padding:14px 16px;text-align:center;font-weight:600;color:#16a34a;font-size:14px;margin-top:12px}
+/* sidebar step dot */
+.loan-sb-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;flex-shrink:0;vertical-align:middle}
 .loan-mpanel { display: none; }
 .loan-mpanel.active { display: block; }
 .info-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--bdr); font-size: 13px; }
@@ -348,9 +350,43 @@
         </div>
         <nav class="proj-sb-nav">
           <div class="proj-nav-sec">Tổng quan</div>
-          <div class="proj-nav-it active" id="loan-pni-dash" onclick="loanShowPage('dash')">📊 Dashboard</div>
-          <div class="proj-nav-it" id="loan-pni-list" onclick="loanShowPage('list')">📋 Danh sách hồ sơ
+          <div class="proj-nav-it active" id="loan-pni-dash" onclick="loanShowPage('dash');loanSbFilter('')">📊 Dashboard</div>
+          <div class="proj-nav-it" id="loan-pni-list" onclick="loanShowPage('list');loanSbFilter('')">📋 Tất cả hồ sơ
             <span class="proj-nav-badge" id="loan-badge-count">—</span>
+          </div>
+          <div class="proj-nav-sec">Quy trình xử lý</div>
+          <div class="proj-nav-it" id="loan-pni-tiep_nhan"   onclick="loanShowPage('list');loanSbFilter('tiep_nhan')">
+            <span class="loan-sb-dot" style="background:#0ea5e9"></span>Tiếp nhận HS
+            <span class="proj-nav-badge" id="loan-cnt-tiep_nhan">—</span>
+          </div>
+          <div class="proj-nav-it" id="loan-pni-tham_dinh"   onclick="loanShowPage('list');loanSbFilter('tham_dinh')">
+            <span class="loan-sb-dot" style="background:#f59e0b"></span>Thẩm định TSĐB
+            <span class="proj-nav-badge" id="loan-cnt-tham_dinh">—</span>
+          </div>
+          <div class="proj-nav-it" id="loan-pni-trinh_duyet" onclick="loanShowPage('list');loanSbFilter('trinh_duyet')">
+            <span class="loan-sb-dot" style="background:#8b5cf6"></span>Trình duyệt HS
+            <span class="proj-nav-badge" id="loan-cnt-trinh_duyet">—</span>
+          </div>
+          <div class="proj-nav-it" id="loan-pni-ky_hop_dong" onclick="loanShowPage('list');loanSbFilter('ky_hop_dong')">
+            <span class="loan-sb-dot" style="background:#10b981"></span>Ký HS TD &amp; TSĐB
+            <span class="proj-nav-badge" id="loan-cnt-ky_hop_dong">—</span>
+          </div>
+          <div class="proj-nav-it" id="loan-pni-hoan_thien_tsdb" onclick="loanShowPage('list');loanSbFilter('hoan_thien_tsdb')">
+            <span class="loan-sb-dot" style="background:#14b8a6"></span>Hoàn thiện TSĐB
+            <span class="proj-nav-badge" id="loan-cnt-hoan_thien_tsdb">—</span>
+          </div>
+          <div class="proj-nav-it" id="loan-pni-giai_ngan"   onclick="loanShowPage('list');loanSbFilter('giai_ngan')">
+            <span class="loan-sb-dot" style="background:#f97316"></span>Giải ngân
+            <span class="proj-nav-badge" id="loan-cnt-giai_ngan">—</span>
+          </div>
+          <div class="proj-nav-it" id="loan-pni-luu_ho_so"   onclick="loanShowPage('list');loanSbFilter('luu_ho_so')">
+            <span class="loan-sb-dot" style="background:#22c55e"></span>Lưu hồ sơ
+            <span class="proj-nav-badge" id="loan-cnt-luu_ho_so">—</span>
+          </div>
+          <div class="proj-nav-sec">Kết thúc</div>
+          <div class="proj-nav-it" id="loan-pni-tu_choi"     onclick="loanShowPage('list');loanSbFilter('tu_choi')">
+            <span class="loan-sb-dot" style="background:#ef4444"></span>Từ chối
+            <span class="proj-nav-badge" id="loan-cnt-tu_choi">—</span>
           </div>
           <div class="proj-nav-sec" id="loan-pns-add" style="display:none"></div>
           <div class="proj-nav-it" id="loan-pni-add" onclick="openNewLoanModal()" style="display:none">➕ Tạo hồ sơ mới</div>
