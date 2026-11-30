@@ -437,6 +437,15 @@ async function doExportContracts(){
   var selectedBM=[];
   document.querySelectorAll('.bm-bm:checked').forEach(function(el){selectedBM.push({key:el.value});});
   if(selectedBM.length===0){showNotif('Vui lòng chọn ít nhất 1 mẫu!');btn.disabled=false;btn.textContent='📥 Tạo & Tải về';return;}
+  // Guard: kiểm tra lại trường bắt buộc (phòng bypass)
+  var hsList_check=Array.from(_bidvSelected).map(function(id){return hsList.find(function(x){return x.id===id;});}).filter(Boolean);
+  for(var ci=0;ci<hsList_check.length;ci++){
+    var missing_=validateHSForExport(hsList_check[ci]);
+    if(missing_.length>0){
+      showNotif('🚫 Hồ sơ "'+( hsList_check[ci].tenKH||hsList_check[ci].maCanHo||hsList_check[ci].id)+'" còn thiếu: '+missing_.join(', '));
+      btn.disabled=false;btn.textContent='📥 Tạo & Tải về';return;
+    }
+  }
   var fmtVal=document.querySelector('input[name="export-fmt"]:checked').value;
   var hsList_=Array.from(_bidvSelected).map(function(id){return hsList.find(function(x){return x.id===id;});}).filter(Boolean);
   try{
@@ -605,12 +614,28 @@ function openExportModal(){
           +'<span style="color:#dc2626;font-size:12px">Thiếu: '+e.missing.join(', ')+'</span></div>';
       }).join('');
       warningHtml = '<div id="export-validation-warn" style="background:#fef2f2;border:1.5px solid #f87171;border-radius:8px;padding:12px 14px;margin-bottom:12px">'
-        +'<div style="font-weight:600;color:#dc2626;margin-bottom:6px">⚠ '+validationErrors.length+'/'+_bidvSelected.size+' hồ sơ chưa nhập đủ thông tin bắt buộc</div>'
+        +'<div style="font-weight:600;color:#dc2626;margin-bottom:6px">🚫 '+validationErrors.length+'/'+_bidvSelected.size+' hồ sơ chưa nhập đủ thông tin bắt buộc — không thể xuất biểu mẫu</div>'
         +detailRows
-        +'<div style="margin-top:8px;font-size:12px;color:#6b7280">Vẫn có thể xuất nhưng các trường trống sẽ bị bỏ trống trong biểu mẫu. Khuyến nghị bổ sung đầy đủ trước khi xuất.</div>'
+        +'<div style="margin-top:8px;font-size:12px;color:#6b7280">Vui lòng vào từng hồ sơ, bổ sung đầy đủ các trường trên rồi quay lại xuất.</div>'
         +'</div>';
     }
     kl.innerHTML = warningHtml + '<b>Đã chọn '+_bidvSelected.size+' hồ sơ:</b><br>'+khList;
+  }
+
+  // Ẩn/hiện nút xuất tuỳ theo kết quả validate
+  var btnExport = document.getElementById('btn-do-export');
+  if (btnExport) {
+    if (validationErrors.length > 0) {
+      btnExport.disabled = true;
+      btnExport.style.opacity = '0.4';
+      btnExport.style.cursor = 'not-allowed';
+      btnExport.title = 'Có hồ sơ chưa nhập đủ thông tin bắt buộc';
+    } else {
+      btnExport.disabled = false;
+      btnExport.style.opacity = '';
+      btnExport.style.cursor = '';
+      btnExport.title = '';
+    }
   }
 
   var mel=document.getElementById('modal-export');
