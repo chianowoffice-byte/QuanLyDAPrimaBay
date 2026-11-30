@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>PrimaBay Credit — BIDV Tràng Tiền</title>
+<title>Tràng Tiền Credit — BIDV Tràng Tiền</title>
 <link rel="stylesheet" href="css/shared.css">
 <style>
 /* ── Module layout override ── */
@@ -306,7 +306,7 @@
 <div id="login-wrap">
   <div class="lcard">
     <div class="logo-top">
-      <div class="bn" style="font-size:26px;font-weight:800;color:var(--blue)">PrimaBay Credit</div>
+      <div class="bn" style="font-size:26px;font-weight:800;color:var(--blue)">Tràng Tiền Credit</div>
       <div class="bs" style="margin-top:4px">Hệ thống quản lý hồ sơ vay vốn</div>
       <div style="font-size:11px;color:var(--txt3);margin-top:2px">BIDV Chi nhánh Tràng Tiền – Hà Nội</div>
     </div>
@@ -329,12 +329,11 @@
     <div class="app-topbar-brand">
       <div class="app-topbar-logo">B</div>
       <div>
-        <div class="app-topbar-name">PrimaBay Credit</div>
+        <div class="app-topbar-name">Tràng Tiền Credit</div>
         <div class="app-topbar-sub">BIDV Chi nhánh Tràng Tiền – Hà Nội</div>
       </div>
     </div>
     <div class="app-topbar-right">
-      <button class="btn-topbar btn-topbar-outline hide" id="btn-new-hs-top" onclick="openNewHS()">+ Tạo hồ sơ</button>
       <div class="topbar-user" onclick="openPwModal()" id="topbar-user">
         <div class="topbar-av" id="sb-av">A</div>
         <div>
@@ -610,7 +609,7 @@
       <div class="proj-sidebar">
         <div class="proj-sb-logo">
           <img src="BIDV_LOGO_B64_PLACEHOLDER" alt="BIDV" style="height:22px;object-fit:contain;margin-bottom:5px;display:block">
-          <div class="bn">PrimaBay Credit</div>
+          <div class="bn">Tràng Tiền Credit</div>
           <div class="bs">Chi nhánh Tràng Tiền – Hà Nội</div>
         </div>
         <nav class="proj-sb-nav">
@@ -1092,9 +1091,9 @@
 <!-- ══════════════════════════════════════════════════
      JS MODULES
 ══════════════════════════════════════════════════ -->
-<script src="js/core.js?v=20261129f"></script>
-<script src="js/mod-loan.js?v=20261129f"></script>
-<script src="js/mod-primabay.js?v=20261129f"></script>
+<script src="js/core.js?v=20261130a"></script>
+<script src="js/mod-loan.js?v=20261130a"></script>
+<script src="js/mod-primabay.js?v=20261130a"></script>
 
 <script>
 // ── Module switcher ──────────────────────────────
@@ -1109,8 +1108,6 @@ function switchModule(mod) {
   document.getElementById('mod-loan').classList.toggle('active', mod === 'loan');
   document.getElementById('mod-project').classList.toggle('active', mod === 'project');
   // Topbar button
-  var btnTop = document.getElementById('btn-new-hs-top');
-  if (btnTop) btnTop.classList.toggle('hide', mod !== 'loan' || !(window.currentUser && (window.currentUser.role === 'admin' || window.currentUser.role === 'ql' || window.currentUser.role === 'cb')));
   if (mod === 'project' && window.currentUser) renderBIDVTable();
   if (mod === 'loan' && window.currentUser && typeof loanShowPage === 'function') loanShowPage('dash');
 }
