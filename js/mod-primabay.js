@@ -537,14 +537,82 @@ function updateExportBtn(){
   var btn=document.getElementById('btn-export-modal');
   if(btn){btn.style.display=n>0?'':'none';var ec=document.getElementById('export-count');if(ec)ec.textContent=n;}
 }
+// --- Kiểm tra trường bắt buộc trước khi xuất biểu mẫu ---
+var EXPORT_REQUIRED_FIELDS = [
+  {key:'tenKH',         label:'Họ tên khách hàng'},
+  {key:'cccd',          label:'Số CCCD/CC'},
+  {key:'sdt',           label:'Số điện thoại'},
+  {key:'ngaySinh',      label:'Ngày sinh'},
+  {key:'diaChi',        label:'Địa chỉ liên hệ'},
+  {key:'permanent_address', label:'Địa chỉ thường trú'},
+  {key:'id_issue_place',label:'Nơi cấp CCCD'},
+  {key:'id_issue_date', label:'Ngày cấp CCCD'},
+  {key:'cif',           label:'Mã CIF'},
+  {key:'soHDMB',        label:'Số hợp đồng mua bán'},
+  {key:'ngayKyHDMB',    label:'Ngày ký HĐMB'},
+  {key:'maCanHo',       label:'Mã căn hộ'},
+  {key:'giaHDMB',       label:'Trị giá HĐMB'},
+  {key:'soTienVay',     label:'Số tiền vay'},
+  {key:'disbursement_1',label:'NH giải ngân lần 1'},
+  {key:'payment_account',label:'Tài khoản thanh toán'}
+];
+
+function validateHSForExport(h) {
+  var missing = [];
+  EXPORT_REQUIRED_FIELDS.forEach(function(f) {
+    var v = h[f.key];
+    if (!v || String(v).trim() === '' || v === 0) {
+      missing.push(f.label);
+    }
+  });
+  // Kiểm tra kỳ hạn (một trong hai trường)
+  if (!h.kyHan && !h.loan_term_months) missing.push('Thời gian vay (kỳ hạn)');
+  return missing;
+}
+
 function openExportModal(){
   if(_bidvSelected.size===0){showNotif('Vui lòng chọn ít nhất 1 hồ sơ!');return;}
+
+  // Kiểm tra trường bắt buộc cho từng hồ sơ được chọn
+  var validationErrors = [];
+  Array.from(_bidvSelected).forEach(function(id) {
+    var h = hsList.find(function(x){return x.id===id;});
+    if (!h) return;
+    var missing = validateHSForExport(h);
+    if (missing.length > 0) {
+      validationErrors.push({
+        name: h.tenKH || '(Không rõ)',
+        maCanHo: h.maCanHo || '',
+        missing: missing
+      });
+    }
+  });
+
   var khList=Array.from(_bidvSelected).map(function(id){
     var h=hsList.find(function(x){return x.id===id;});
-    return h?'• '+h.tenKH+' — '+h.maCanHo:'';
+    if (!h) return '';
+    var missing = validateHSForExport(h);
+    var warn = missing.length > 0 ? ' <span style="color:#dc2626;font-size:12px">⚠ Thiếu '+missing.length+' trường</span>' : ' <span style="color:#16a34a;font-size:12px">✓ Đủ thông tin</span>';
+    return '• '+h.tenKH+' — '+h.maCanHo + warn;
   }).join('<br>');
+
   var kl=document.getElementById('export-kh-list');
-  if(kl)kl.innerHTML='<b>Đã chọn '+_bidvSelected.size+' hồ sơ:</b><br>'+khList;
+  if(kl){
+    var warningHtml = '';
+    if (validationErrors.length > 0) {
+      var detailRows = validationErrors.map(function(e){
+        return '<div style="margin:6px 0"><b>'+e.name+(e.maCanHo?' — '+e.maCanHo:'')+':</b><br>'
+          +'<span style="color:#dc2626;font-size:12px">Thiếu: '+e.missing.join(', ')+'</span></div>';
+      }).join('');
+      warningHtml = '<div id="export-validation-warn" style="background:#fef2f2;border:1.5px solid #f87171;border-radius:8px;padding:12px 14px;margin-bottom:12px">'
+        +'<div style="font-weight:600;color:#dc2626;margin-bottom:6px">⚠ '+validationErrors.length+'/'+_bidvSelected.size+' hồ sơ chưa nhập đủ thông tin bắt buộc</div>'
+        +detailRows
+        +'<div style="margin-top:8px;font-size:12px;color:#6b7280">Vẫn có thể xuất nhưng các trường trống sẽ bị bỏ trống trong biểu mẫu. Khuyến nghị bổ sung đầy đủ trước khi xuất.</div>'
+        +'</div>';
+    }
+    kl.innerHTML = warningHtml + '<b>Đã chọn '+_bidvSelected.size+' hồ sơ:</b><br>'+khList;
+  }
+
   var mel=document.getElementById('modal-export');
   if(mel)mel.setAttribute('style','display:flex !important;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto');
 }
