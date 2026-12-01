@@ -2664,11 +2664,22 @@ async function exportCDTExcel() {
       if (!wrErr && allWR) {
         allWR.forEach(function(wr) {
           if (!wrMap[wr.loan_file_id]) wrMap[wr.loan_file_id] = [];
+          // detail được lưu dạng "[KQ:app_key]\nnội dung thực" → parse lại
+          var rawDetail = wr.detail || '';
+          var appKey = '';
+          var chiTietClean = rawDetail;
+          var m = rawDetail.match(/^\[KQ:([^\]]+)\]([\s\S]*)$/);
+          if (m) {
+            appKey     = m[1].trim();
+            chiTietClean = m[2].replace(/^\n/, '').trim();
+          }
+          // ketQua: ưu tiên app key (đã lưu trong detail), fallback sang contact_status enum
+          var ketQua = appKey || wr.contact_status || '';
           wrMap[wr.loan_file_id].push({
             dbId:    wr.id,
             time:    wr.created_at || wr.report_date || '',
-            ketQua:  wr.contact_status || '',
-            chiTiet: wr.detail || '',
+            ketQua:  ketQua,
+            chiTiet: chiTietClean,
             deXuat:  wr.support_request || '',
             who:     wr.officer_id || '',
             type:    wr.type || 'report'

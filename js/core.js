@@ -400,6 +400,7 @@ async function dbSaveWeeklyReport(h, entry) {
     'soan_hs':         'appointment',    // Đã soạn HS - dùng appointment
     'cho_gn':          'rejected_cic',   // Chờ GN - dùng rejected_cic (enum dư)
     'da_gn':           'rejected_income',// Đã GN - dùng rejected_income (override label)
+    'da_thong_bao':    'approved_loan', // Đã ra thông báo cấp tín dụng
     'khac':            'other',     // Khác
     // Legacy
     'da_lh':           'contacted',
