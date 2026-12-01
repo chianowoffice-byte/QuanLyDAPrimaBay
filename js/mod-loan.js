@@ -2654,14 +2654,26 @@ async function exportCDTExcel() {
   }
 
   // Load weekly_reports cho tất cả hồ sơ (cần để xuất cột AD, AE, AF, AG)
+  // Paginate để tránh giới hạn 1000 rows mặc định của Supabase
   var wrMap = {}; // loan_file_id → [weekly_reports]
   if (sb) {
     try {
-      var { data: allWR, error: wrErr } = await sb
-        .from('weekly_reports')
-        .select('*')
-        .order('created_at', { ascending: true });
-      if (!wrErr && allWR) {
+      var allWR = [];
+      var PAGE = 1000;
+      var from = 0;
+      while (true) {
+        var { data: pageWR, error: wrErr } = await sb
+          .from('weekly_reports')
+          .select('*')
+          .order('created_at', { ascending: true })
+          .range(from, from + PAGE - 1);
+        if (wrErr) { console.warn('exportCDT: load weekly_reports error', wrErr); break; }
+        if (!pageWR || pageWR.length === 0) break;
+        allWR = allWR.concat(pageWR);
+        if (pageWR.length < PAGE) break; // trang cuối
+        from += PAGE;
+      }
+      if (allWR.length) {
         allWR.forEach(function(wr) {
           if (!wrMap[wr.loan_file_id]) wrMap[wr.loan_file_id] = [];
           // detail được lưu dạng "[KQ:app_key]\nnội dung thực" → parse lại
@@ -2686,7 +2698,7 @@ async function exportCDTExcel() {
           });
         });
       }
-    } catch(e) { console.warn('exportCDT: load weekly_reports error', e); }
+    } catch(e) { console.warn('exportCDT: load weekly_reports paginate error', e); }
   }
   // Merge vào hsList (ưu tiên data fresh từ DB, fallback sang cache)
   hsList.forEach(function(h) {
