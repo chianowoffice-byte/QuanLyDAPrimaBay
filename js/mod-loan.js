@@ -2821,18 +2821,27 @@ async function exportCDTExcel() {
     var wrs = (h._exportWR||h.weeklyReports||[])
       .filter(function(r){return r.type!=='cdt_feedback';})
       .sort(function(a,b){return new Date(a.time)-new Date(b.time);});
+    // Dedupe: mỗi ngày (dd/MM/YYYY) giữ bản ghi cuối cùng trong ngày
     var byDay = {};
-    wrs.forEach(function(r){byDay[fmtShort(r.time)]=r;});
+    wrs.forEach(function(r){
+      // Key bao gồm cả năm để tránh trùng ngày khác năm
+      var d = new Date(r.time);
+      var key = (isNaN(d) ? String(r.time) : (('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear()));
+      if(!byDay[key] || new Date(r.time) >= new Date(byDay[key].time)) byDay[key]=r;
+    });
+    // Sort theo thời gian thực tăng dần
     var dayKeys = Object.keys(byDay).sort(function(a,b){
-      var pa=a.split('/'),pb=b.split('/');
-      return (parseInt(pa[1])*100+parseInt(pa[0]))-(parseInt(pb[1])*100+parseInt(pb[0]));
+      return new Date(byDay[a].time)-new Date(byDay[b].time);
     });
     var lwr = dayKeys.length ? byDay[dayKeys[dayKeys.length-1]] : null;
 
     var chiTiet = dayKeys.map(function(day){
       var r=byDay[day];
       var nd=(r.chiTiet||'').trim();
-      if(!nd) nd=getStatusLabel(r.ketQua);
+      // Nếu chiTiet lưu dạng [KQ:key] thì parse ra label
+      if(nd && /^\[KQ:[^\]]+\]/.test(nd)) nd=getStatusLabel(nd);
+      // Nếu vẫn rỗng hoặc chỉ là key enum → fallback label từ ketQua
+      if(!nd || nd===r.ketQua) nd=getStatusLabel(r.ketQua);
       return day+': '+nd;
     }).join('\n');
 
