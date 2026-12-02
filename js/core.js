@@ -69,6 +69,10 @@ async function sbLoadHS() {
 // Load trạng thái khai thác mới nhất (ketQua) của từng hồ sơ từ weekly_reports
 // Dùng để hiển thị đúng cột Trạng thái khi load danh sách (không lazy load)
 async function sbLoadLastWRStatus() {
+  // Test: đếm tổng số rows trong weekly_reports để check RLS
+  var { count, error: cntErr } = await sb.from('weekly_reports').select('*', { count: 'exact', head: true });
+  console.log('[WRStatus] count test:', count, 'err:', cntErr && cntErr.message);
+
   var allWR = [];
   var PAGE = 1000, from = 0;
   while (true) {
