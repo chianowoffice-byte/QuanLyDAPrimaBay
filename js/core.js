@@ -69,16 +69,12 @@ async function sbLoadHS() {
 // Load trạng thái khai thác mới nhất (ketQua) của từng hồ sơ từ weekly_reports
 // Dùng để hiển thị đúng cột Trạng thái khi load danh sách (không lazy load)
 async function sbLoadLastWRStatus() {
-  // Test: đếm tổng số rows trong weekly_reports để check RLS
-  var { count, error: cntErr } = await sb.from('weekly_reports').select('*', { count: 'exact', head: true });
-  console.log('[WRStatus] count test:', count, 'err:', cntErr && cntErr.message);
-
   var allWR = [];
   var PAGE = 1000, from = 0;
   while (true) {
     var { data: pageWR, error: wrErr } = await sb
       .from('weekly_reports')
-      .select('loan_file_id,contact_status,detail,created_at,type')
+      .select('loan_file_id,contact_status,detail,created_at')
       .order('created_at', { ascending: true })
       .range(from, from + PAGE - 1);
     if (wrErr) { console.error('[WRStatus] DB error:', wrErr.message); break; }
@@ -87,11 +83,9 @@ async function sbLoadLastWRStatus() {
     if (pageWR.length < PAGE) break;
     from += PAGE;
   }
-  console.log('[WRStatus] total rows loaded:', allWR.length);
-  // Build map: loan_file_id → ketQua mới nhất (không tính cdt_feedback)
+  // Build map: loan_file_id → ketQua mới nhất
   var map = {};
   allWR.forEach(function(wr) {
-    if (wr.type === 'cdt_feedback') return;
     var rawDetail = wr.detail || '';
     var appKey = '';
     var m = rawDetail.match(/^\[KQ:([^\]]+)\]/);
@@ -99,7 +93,6 @@ async function sbLoadLastWRStatus() {
     var ketQua = appKey || wr.contact_status || '';
     if (ketQua) map[wr.loan_file_id] = ketQua;
   });
-  console.log('[WRStatus] map entries:', Object.keys(map).length, JSON.stringify(map).slice(0,300));
   return map;
 }
 

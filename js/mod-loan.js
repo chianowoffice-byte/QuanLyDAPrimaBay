@@ -2271,7 +2271,7 @@ var KT_TO_STATUS = {
 
 function deriveHSStatus(h) {
   // Tìm báo cáo gần nhất (không phải CDT feedback)
-  var wrs = (h.weeklyReports || []).filter(function(r){ return r.type !== 'cdt_feedback'; });
+  var wrs = (h.weeklyReports || []).filter(function(r){ return !r.isCDTFeedback; });
   if (wrs.length) {
     var last = wrs[wrs.length - 1];
     var kt = last.ketQua || '';
