@@ -66,6 +66,36 @@ async function sbLoadHS() {
   return data || [];
 }
 
+// Load trạng thái khai thác mới nhất (ketQua) của từng hồ sơ từ weekly_reports
+// Dùng để hiển thị đúng cột Trạng thái khi load danh sách (không lazy load)
+async function sbLoadLastWRStatus() {
+  var allWR = [];
+  var PAGE = 1000, from = 0;
+  while (true) {
+    var { data: pageWR, error: wrErr } = await sb
+      .from('weekly_reports')
+      .select('loan_file_id,contact_status,detail,created_at,type')
+      .order('created_at', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (wrErr || !pageWR || !pageWR.length) break;
+    allWR = allWR.concat(pageWR);
+    if (pageWR.length < PAGE) break;
+    from += PAGE;
+  }
+  // Build map: loan_file_id → ketQua mới nhất (không tính cdt_feedback)
+  var map = {};
+  allWR.forEach(function(wr) {
+    if (wr.type === 'cdt_feedback') return;
+    var rawDetail = wr.detail || '';
+    var appKey = '';
+    var m = rawDetail.match(/^\[KQ:([^\]]+)\]/);
+    if (m) appKey = m[1].trim();
+    var ketQua = appKey || wr.contact_status || '';
+    if (ketQua) map[wr.loan_file_id] = ketQua;
+  });
+  return map;
+}
+
 // Lấy đầy đủ dữ liệu 1 hồ sơ (khi mở chi tiết) — weekly_reports, checklist, cic lazy load
 async function sbLoadHSDetail(id) {
   var { data, error } = await sb
@@ -556,9 +586,11 @@ async function reloadFromDB() {
   var btn = document.getElementById('btn-reload-data');
   if (btn) { btn.textContent = '⏳ Đang tải...'; btn.disabled = true; }
   try {
-    var [dbUsers, dbHS] = await Promise.all([sbLoadUsers(), sbLoadHS()]);
+    var [dbUsers, dbHS, wrMap] = await Promise.all([sbLoadUsers(), sbLoadHS(), sbLoadLastWRStatus()]);
     if (dbUsers && dbUsers.length) users   = dbUsers.map(mapDbUser);
     if (dbHS    && dbHS.length)    hsList  = dbHS.map(mapDbHS);
+    // Gắn _lastKetQua từ weekly_reports để deriveHSStatus hiển thị đúng
+    if (wrMap) hsList.forEach(function(h){ h._lastKetQua = wrMap[h.id] || ''; });
     persist();
     renderHSTable();
     renderDB();
@@ -682,9 +714,11 @@ async function syncFromDB(silent) {
   var btn = document.getElementById('btn-reload-data');
   if (btn && !silent) { btn.textContent = '⏳'; btn.disabled = true; }
   try {
-    var [dbUsers, dbHS] = await Promise.all([sbLoadUsers(), sbLoadHS()]);
+    var [dbUsers, dbHS, wrMap] = await Promise.all([sbLoadUsers(), sbLoadHS(), sbLoadLastWRStatus()]);
     if (dbUsers && dbUsers.length) users  = dbUsers.map(mapDbUser);
     if (dbHS    && dbHS.length)    hsList = dbHS.map(mapDbHS);
+    // Gắn _lastKetQua từ weekly_reports để deriveHSStatus hiển thị đúng
+    if (wrMap) hsList.forEach(function(h){ h._lastKetQua = wrMap[h.id] || ''; });
     // Normalize số tiền từ string VN → integer
     hsList = hsList.map(function(h){
       var numFields = ['giaHDMB','soTienVay','vtcPhaiNop','vtcDaNop','hanMucDuocDuyet','soTienGiaiNgan'];

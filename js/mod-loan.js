@@ -2272,10 +2272,14 @@ var KT_TO_STATUS = {
 function deriveHSStatus(h) {
   // Tìm báo cáo gần nhất (không phải CDT feedback)
   var wrs = (h.weeklyReports || []).filter(function(r){ return r.type !== 'cdt_feedback'; });
-  if (!wrs.length) return h.status || 'moi'; // Chưa có báo cáo → giữ nguyên
-  var last = wrs[wrs.length - 1];
-  var kt   = last.ketQua || '';
-  return KT_TO_STATUS[kt] || h.status || 'moi';
+  if (wrs.length) {
+    var last = wrs[wrs.length - 1];
+    var kt = last.ketQua || '';
+    return KT_TO_STATUS[kt] || h.status || 'moi';
+  }
+  // Chưa lazy load weeklyReports → dùng _lastKetQua được load khi tải danh sách
+  if (h._lastKetQua) return KT_TO_STATUS[h._lastKetQua] || h.status || 'moi';
+  return h.status || 'moi';
 }
 
 function getStatusLabel(val) {
@@ -2460,6 +2464,8 @@ function saveWeeklyReport() {
     'cho_bs':        'dang',
   };
   if (ktMap[kq.value]) hsList[idx].status = ktMap[kq.value];
+  // Cập nhật _lastKetQua ngay để deriveHSStatus hiển thị đúng không cần reload
+  hsList[idx]._lastKetQua = kq.value || hsList[idx]._lastKetQua || '';
   addLog('BC tuan: ' + (CT_STATUS_LABELS_FULL[kq.value]||kq.value) + ' - ' + hsList[idx].tenKH, 'green', currentHSId);
   persist(); renderHSTable(); renderDB();
   // Reset form + save DB + reload
