@@ -1037,9 +1037,11 @@ async function doLogin(){
     };
 
     // Load dữ liệu
-    var [dbUsers, dbHS] = await Promise.all([sbLoadUsers(), sbLoadHS()]);
+    var [dbUsers, dbHS, wrMap] = await Promise.all([sbLoadUsers(), sbLoadHS(), sbLoadLastWRStatus()]);
     if(dbUsers && dbUsers.length) users  = dbUsers.map(mapDbUser);
     if(dbHS    && dbHS.length)    hsList = dbHS.map(mapDbHS);
+    // Gắn _lastKetQua để hiển thị đúng Trạng thái ngay sau đăng nhập
+    if(wrMap) hsList.forEach(function(h){ h._lastKetQua = wrMap[h.id] || ''; });
     persist();
 
     localStorage.removeItem('pb5_log');  // Xoá log cũ
