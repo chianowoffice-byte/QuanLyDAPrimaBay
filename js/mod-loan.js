@@ -2630,9 +2630,11 @@ document.addEventListener('DOMContentLoaded', async function() {
 
   // Fetch DB nền để refresh data mới nhất
   try {
-    var [dbUsers, dbHS] = await Promise.all([sbLoadUsers(), sbLoadHS()]);
+    var [dbUsers, dbHS, wrMap] = await Promise.all([sbLoadUsers(), sbLoadHS(), sbLoadLastWRStatus()]);
     if (dbUsers && dbUsers.length) users  = dbUsers.map(mapDbUser);
     if (dbHS    && dbHS.length)    hsList = dbHS.map(mapDbHS);
+    // Gắn _lastKetQua để hiển thị đúng Trạng thái ngay sau restore session
+    if (wrMap) hsList.forEach(function(h){ h._lastKetQua = wrMap[h.id] || ''; });
     persist();
     // Re-render trực tiếp các hàm cần data mới
     if (isCDT()) {
