@@ -2278,7 +2278,10 @@ function deriveHSStatus(h) {
     return KT_TO_STATUS[kt] || h.status || 'moi';
   }
   // Chưa lazy load weeklyReports → dùng _lastKetQua được load khi tải danh sách
-  if (h._lastKetQua) return KT_TO_STATUS[h._lastKetQua] || h.status || 'moi';
+  if (h._lastKetQua) {
+    var s = KT_TO_STATUS[h._lastKetQua] || h.status || 'moi';
+    return s;
+  }
   return h.status || 'moi';
 }
 

@@ -77,11 +77,13 @@ async function sbLoadLastWRStatus() {
       .select('loan_file_id,contact_status,detail,created_at,type')
       .order('created_at', { ascending: true })
       .range(from, from + PAGE - 1);
-    if (wrErr || !pageWR || !pageWR.length) break;
+    if (wrErr) { console.error('[WRStatus] DB error:', wrErr.message); break; }
+    if (!pageWR || !pageWR.length) break;
     allWR = allWR.concat(pageWR);
     if (pageWR.length < PAGE) break;
     from += PAGE;
   }
+  console.log('[WRStatus] total rows loaded:', allWR.length);
   // Build map: loan_file_id → ketQua mới nhất (không tính cdt_feedback)
   var map = {};
   allWR.forEach(function(wr) {
@@ -93,6 +95,7 @@ async function sbLoadLastWRStatus() {
     var ketQua = appKey || wr.contact_status || '';
     if (ketQua) map[wr.loan_file_id] = ketQua;
   });
+  console.log('[WRStatus] map entries:', Object.keys(map).length, JSON.stringify(map).slice(0,300));
   return map;
 }
 
