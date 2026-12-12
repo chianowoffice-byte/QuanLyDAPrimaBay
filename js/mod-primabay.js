@@ -12,7 +12,8 @@ var _TPL_B64 = {};var _tplCache = {};var _libsLoaded = false;var GITHUB_BASE = '
   BM11:{file:'BM11_BBDG_L2_preprocessed.docx',       name:'BM11_BB_DinhGia_L2'},
   BM12:{file:'BM12_BBKTSDVV_preprocessed.docx',      name:'BM12_BB_KiemTra_SDVV'},
   BM13:{file:'BM13_DKGDDB_preprocessed.docx',        name:'BM13_GiayDangKy_GDDB'},
-  BM14:{file:'BM14_ThuCamKet_preprocessed.docx',     name:'BM14_ThuCamKetChoVay'}
+  BM14:{file:'BM14_ThuCamKet_preprocessed.docx',     name:'BM14_ThuCamKetChoVay'},
+  BM15:{file:'BM15_NhapKhoHDMB_preprocessed.docx',   name:'BM15_PhieuNhapKho_HDMB'}
 };var _bidvSelected = new Set();
 
 
